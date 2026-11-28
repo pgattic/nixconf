@@ -68,6 +68,31 @@
           openssh.enable = true;
           smartd.enable = true; # added alongside `smartmontools` package
 
+          # The TV speaker (a guitar amp) only plays the left channel, so downmix everything to
+          # mono and send it to both channels. As a WirePlumber smart filter it sits in front of
+          # whatever the default output is (see tv-kiosk's HDMI priorities) and is never chosen
+          # as the default itself. Remove when using a real stereo speaker.
+          pipewire.extraConfig.pipewire."60-tv-mono" = {
+            "context.modules" = [{
+              name = "libpipewire-module-loopback";
+              args = {
+                "node.description" = "Mono downmix";
+                "capture.props" = {
+                  "node.name" = "tv_mono_input";
+                  "media.class" = "Audio/Sink";
+                  "audio.position" = [ "MONO" ];
+                  "filter.smart" = true;
+                  "filter.smart.name" = "tv-mono";
+                };
+                "playback.props" = {
+                  "node.name" = "tv_mono_output";
+                  "audio.position" = [ "MONO" ]; # upmixed to FL+FR by the output's channel mixer
+                  "node.passive" = true;
+                };
+              };
+            }];
+          };
+
           nginx = {
             virtualHosts = {
               "corlessfamily.net" = {
