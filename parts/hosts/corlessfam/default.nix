@@ -22,12 +22,41 @@
       inputs.self.nixosModules.scripguessr
       inputs.self.nixosModules.tv-kiosk
 
-      ({ lib, pkgs, ... }: {
+      ({ config, lib, pkgs, ... }: {
         boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
         boot.supportedFilesystems = [ "zfs" ];
         boot.zfs.extraPools = [ "tank" ]; # Automatic mounting
         services.zfs.autoScrub.enable = true;
         boot.zfs.forceImportRoot = false; # Will be the default setting soon
+
+        # ROMs for emulators on the TV (tv-kiosk): shows up read-only as "ROMs" on Android's internal
+        # storage. A boot-time bind mount isn't enough: Android's vold non-recursively binds
+        # /data/media to /mnt/pass_through (which the storage FUSE layer reads), dropping nested
+        # mounts. Those binds share a peer group with the host, though, so a mount made *after*
+        # Android boots propagates in. Re-mount whenever a (new) Android session can't see the ROMs.
+        systemd.services.tv-roms = let
+          waydroid = config.virtualisation.waydroid.package;
+        in {
+          description = "Expose /tank/media/roms to Android's storage";
+          wantedBy = [ "multi-user.target" ];
+          after = [ "zfs-mount.service" "waydroid-container.service" ];
+          requires = [ "zfs-mount.service" ];
+          path = [ waydroid pkgs.lxc pkgs.util-linux pkgs.coreutils ];
+          serviceConfig.Restart = "always";
+          script = ''
+            target=/home/tv/.local/share/waydroid/data/media/0/ROMs
+            while sleep 10; do
+              # `waydroid shell` hangs on a frozen container (e.g. while WheelWizard runs)
+              [ "$(lxc-info -P /var/lib/waydroid/lxc -n waydroid -sH 2>/dev/null)" = RUNNING ] || continue
+              [ "$(waydroid shell -- getprop sys.boot_completed 2>/dev/null)" = 1 ] || continue
+              [ -n "$(waydroid shell -- ls /mnt/pass_through/0/emulated/0/ROMs 2>/dev/null)" ] && continue
+              echo "Android can't see the ROMs; re-mounting"
+              umount "$target" 2>/dev/null || true
+              mkdir -p "$target"
+              mount --bind -o ro /tank/media/roms "$target"
+            done
+          '';
+        };
 
         networking.hostId = "6e005e0f"; # head -c 8 /etc/machine-id
         networking.hostName = "corlessfam";
