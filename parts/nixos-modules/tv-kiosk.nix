@@ -127,11 +127,17 @@
     systemd.user.services.tv-wheelwizard = {
       description = "WheelWizard on the TV";
       unitConfig.ConditionUser = "tv";
-      serviceConfig = {
+      serviceConfig = let
+        # Waydroid's container service lets any user (un)freeze over the system bus. Freezing
+        # Android while the game runs stops it from also reacting to the gamepad (it gets evdev
+        # devices directly via persist.waydroid.uevent) and frees CPU. "-": ignore if not running.
+        container = action: "-${config.systemd.package}/bin/busctl call id.waydro.Container /ContainerManager id.waydro.ContainerManager ${action}";
+      in {
         # .NET's GetFolderPath(ApplicationData) returns "" when ~/.config doesn't exist yet, which
         # makes WheelWizard fall back to its (read-only) install directory and crash
-        ExecStartPre = "${pkgs.coreutils}/bin/mkdir -p %h/.config";
+        ExecStartPre = [ "${pkgs.coreutils}/bin/mkdir -p %h/.config" (container "Freeze") ];
         ExecStart = "${wheelwizard}/bin/wheelwizard-fhs";
+        ExecStopPost = container "Unfreeze"; # also runs when WheelWizard exits on its own
       };
     };
 
@@ -178,8 +184,15 @@
           -r lineage \
           -s VANILLA
 
+        # Extra Android props go in waydroid.cfg's [properties] (the last section after init), which
+        # `waydroid upgrade` uses to regenerate waydroid_base.prop
+        cat >> /var/lib/waydroid/waydroid.cfg <<EOF
         # Known bug in 20260403: setup wizard gets stuck on Bluetooth remote pairing
-        echo atv.setup.bt_remote_pairing=false >> /var/lib/waydroid/waydroid_base.prop
+        atv.setup.bt_remote_pairing = false
+        # Let Android create hotplugged devices itself; needed for gamepads (replug after session start)
+        persist.waydroid.uevent = true
+        EOF
+        ${waydroid}/bin/waydroid upgrade --offline
 
         # Restart the kiosk so it picks up the freshly initialized container
         systemctl restart --no-block greetd.service
