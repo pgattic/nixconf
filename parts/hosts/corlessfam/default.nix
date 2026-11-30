@@ -94,7 +94,24 @@
         };
 
         services = {
-          openssh.enable = true;
+          openssh = {
+            enable = true;
+            settings = { # Keys only (see users.users.*.openssh.authorizedKeys)
+              PasswordAuthentication = false;
+              KbdInteractiveAuthentication = false;
+            };
+          };
+          # SSH is exposed and gets constant password-guessing bots; the sshd jail is on by default.
+          # Repeat offenders get exponentially longer bans (10m, 20m, 40m, ... up to a week).
+          fail2ban = {
+            enable = true;
+            ignoreIP = [ "192.168.1.0/24" ]; # never lock out the LAN
+            bantime-increment = {
+              enable = true;
+              maxtime = "168h";
+              overalljails = true;
+            };
+          };
           smartd.enable = true; # added alongside `smartmontools` package
 
           # The TV speaker (a guitar amp) only plays the left channel, so downmix everything to
