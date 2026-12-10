@@ -99,12 +99,14 @@
             settings = { # Keys only (see users.users.*.openssh.authorizedKeys)
               PasswordAuthentication = false;
               KbdInteractiveAuthentication = false;
+              PermitRootLogin = "no";
             };
           };
           # SSH is exposed and gets constant password-guessing bots; the sshd jail is on by default.
-          # Repeat offenders get exponentially longer bans (10m, 20m, 40m, ... up to a week).
+          # Repeat offenders get exponentially longer bans (1d, 2d, 4d, ... up to a week).
           fail2ban = {
             enable = true;
+            bantime = "1d";
             ignoreIP = [ "192.168.1.0/24" ]; # never lock out the LAN
             bantime-increment = {
               enable = true;

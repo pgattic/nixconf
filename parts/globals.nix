@@ -56,6 +56,7 @@
       ssh = [ # ssh-keygen -t ed25519 -C "pgattic@gmail.com"
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN+tQ11EwCLxsnFls30h6ht7mEOAJ+JapnD61tzu/urS pgattic@gmail.com" # t480
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB0Qx8iBekJ07LRxUsDNm0bcSkilw7xX51LYrzz6F4xx pgattic@gmail.com" # mbair
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJLvBTAqn8xVu+k/z0UfJzM3B8urLzUM/EVbGaGSxmIk android-ed25519@chuchu" # Pixel 8a
       ];
       builder = [ # See nixos-modules/remote-builder.nix for more info
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBfNeGvgeuyLKrAzgAsfKUhpHwB9AwwdO49WgKlkqTw+ nixbuilder-mbair"
