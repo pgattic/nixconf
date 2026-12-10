@@ -21,6 +21,7 @@
       inputs.self.nixosModules.yubal
       inputs.self.nixosModules.scripguessr
       inputs.self.nixosModules.tv-kiosk
+      inputs.self.nixosModules.ollama
 
       ({ config, lib, pkgs, ... }: {
         boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
