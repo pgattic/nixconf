@@ -15,5 +15,7 @@ in {
   "copyparty-rgattic.age" = { publicKeys = all; armor = true; };
   "copyparty-skylar.age" = { publicKeys = all; armor = true; };
   "copyparty-jstucor.age" = { publicKeys = all; armor = true; };
+  "restic-b2-env.age" = { publicKeys = all; armor = true; };
+  "restic-password.age" = { publicKeys = all; armor = true; };
 }
 
