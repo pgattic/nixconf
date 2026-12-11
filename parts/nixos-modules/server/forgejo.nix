@@ -26,13 +26,13 @@ in {
     # Single sign-on through Kanidm (see kanidm.nix). Existing accounts are linked on first SSO
     # login by entering the old Forgejo password once (Forgejo's default ACCOUNT_LINKING = login).
     services.kanidm.provision.systems.oauth2.forgejo = {
-      displayName = "Git Forge";
+      displayName = "Forgejo";
       originUrl = "https://${host}/user/oauth2/kanidm/callback";
       originLanding = "https://${host}/user/oauth2/kanidm";
       basicSecretFile = config.age.secrets.kanidm-oauth-forgejo.path;
       preferShortUsername = true;
       allowInsecureClientDisablePkce = true; # Forgejo 17 doesn't send PKCE for OIDC
-      scopeMaps.admins = [ "openid" "email" "profile" ];
+      scopeMaps.forgejo_users = [ "openid" "email" "profile" ];
     };
     age.secrets.kanidm-oauth-forgejo = {
       file = ../../../secrets/kanidm-oauth-forgejo.age;

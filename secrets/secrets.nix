@@ -20,5 +20,6 @@ in {
   "kanidm-persons.age" = { publicKeys = all; armor = true; };
   "kanidm-oauth-forgejo.age" = { publicKeys = all; armor = true; };
   "kanidm-idm-admin.age" = { publicKeys = all; armor = true; };
+  "kanidm-oauth-immich.age" = { publicKeys = all; armor = true; };
 }
 

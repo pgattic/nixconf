@@ -50,19 +50,27 @@ in {
         idmAdminPasswordFile = config.age.secrets.kanidm-idm-admin.path;
         extraJsonFile = config.age.secrets.kanidm-persons.path;
 
+        # One `<app>_users` group per app: an app's OIDC client only lets its own group in, so
+        # granting or revoking access is just editing a person's `groups` below.
+        # `admins` grants admin rights in every app that supports a role claim (Immich, Jellyfin, ...).
         groups = {
           admins = { };
-          family = { };
+          forgejo_users = { };
+          immich_users = { };
+          audiobookshelf_users = { };
+          copyparty_users = { };
           jellyfin_users = { };
-          jellyfin_admins = { };
         };
 
         persons = {
-          pgattic = { displayName = "Preston"; groups = [ "admins" "family" "jellyfin_users" "jellyfin_admins" ]; };
-          skylar = { displayName = "Skylar"; groups = [ "family" "jellyfin_users" ]; };
-          rgattic = { displayName = "Ryan"; groups = [ "family" "jellyfin_users" ]; };
-          jstucor = { displayName = "Jacob"; groups = [ "family" "jellyfin_users" ]; };
-          maureen = { displayName = "Maureen"; groups = [ "family" ]; };
+          pgattic = {
+            displayName = "Preston";
+            groups = [ "admins" "forgejo_users" "immich_users" "audiobookshelf_users" "copyparty_users" "jellyfin_users" ];
+          };
+          skylar = { displayName = "Skylar"; groups = [ "immich_users" "audiobookshelf_users" "copyparty_users" "jellyfin_users" ]; };
+          rgattic = { displayName = "Ryan"; groups = [ "audiobookshelf_users" "copyparty_users" "jellyfin_users" ]; };
+          jstucor = { displayName = "Jacob"; groups = [ "copyparty_users" "jellyfin_users" ]; };
+          maureen = { displayName = "Maureen"; groups = [ "immich_users" ]; };
           fia = { displayName = "Sophia"; groups = [ "jellyfin_users" ]; };
           sanomer = { displayName = "Niko"; groups = [ "jellyfin_users" ]; };
         };
