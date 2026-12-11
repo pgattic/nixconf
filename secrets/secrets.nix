@@ -17,5 +17,8 @@ in {
   "copyparty-jstucor.age" = { publicKeys = all; armor = true; };
   "restic-b2-env.age" = { publicKeys = all; armor = true; };
   "restic-password.age" = { publicKeys = all; armor = true; };
+  "kanidm-persons.age" = { publicKeys = all; armor = true; };
+  "kanidm-oauth-forgejo.age" = { publicKeys = all; armor = true; };
+  "kanidm-idm-admin.age" = { publicKeys = all; armor = true; };
 }
 
