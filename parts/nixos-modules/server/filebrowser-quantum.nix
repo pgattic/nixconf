@@ -15,7 +15,8 @@ in {
   # Removing someone here does NOT delete their account (no CLI for that); remove it in the UI.
   # Per-source permissions are fixed when an account is created (see defaultPermissions), so
   # existing accounts are changed in the UI, or deleted from the database and recreated on restart.
-  # A source with `allow` is hidden from everyone but those users (denyByDefault + allow rules).
+  # Sources are hidden from everyone but their `allow` users (denyByDefault + allow rules). Removing
+  # a user from `allow` does NOT remove the existing rule; do that in the UI (Settings -> Access).
   flake.nixosModules.filebrowser-quantum = { config, lib, pkgs, ... }: let
     paths = self.lib.server.paths;
     # Our own 2.1 build (parts/packages/_pkgs); nixpkgs is still on 2.0.2, without the new editor
@@ -32,9 +33,19 @@ in {
       jstucor = { passwordSecret = "copyparty-jstucor"; };
     };
 
+    # Mirrors copyparty's volumes (copyparty.nix). Every source is deny-by-default and only the
+    # listed users can see it; everyone listed gets full access (like copyparty's `A`).
+    # Not carried over: copyparty's read-only `guest` account (FileBrowser can't declare per-user
+    # read-only access; use a share link instead) and cookbook's no-indexing flag.
+    family = [ "jstucor" "pgattic" "rgattic" "skylar" ];
     sources = [
-      { path = "${paths.store}/pgattic"; name = "pgattic"; allow = [ "pgattic" ]; }
-      { path = "${paths.store}/files/shared"; name = "shared"; }
+      { name = "pgattic"; path = "${paths.store}/pgattic"; allow = [ "pgattic" ]; }
+      { name = "skylar"; path = "${paths.store}/skylar"; allow = [ "skylar" ]; }
+      { name = "cookbook"; path = "${paths.store}/cookbook"; allow = [ "pgattic" "skylar" ]; }
+      { name = "roms"; path = "${paths.media}/roms"; allow = [ "pgattic" ]; }
+      { name = "family"; path = "${paths.store}/family"; allow = [ "pgattic" "skylar" ]; }
+      { name = "shared"; path = "${paths.store}/files/shared"; allow = family; }
+      { name = "corless-archive"; path = "${paths.store}/corless-archive"; allow = family; }
     ];
     settings = {
       http = {
@@ -51,7 +62,9 @@ in {
           inherit (s) path name;
           config = {
             defaultEnabled = true;
-            denyByDefault = s ? allow;
+            denyByDefault = true;
+            # copyparty's private index/history folders (owned by copyparty, unreadable here)
+            rules = [ { folderName = ".hist"; } ];
             # Template for each user's permissions on this source, copied into the user when it's
             # created (the built-in default is read-only). Changing it doesn't touch existing users.
             defaultPermissions = {

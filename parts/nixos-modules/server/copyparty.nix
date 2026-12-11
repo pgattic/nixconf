@@ -97,6 +97,7 @@
       "d ${cfg.paths.store}/skylar 2775 root copypartyaccess - -"
       "d ${cfg.paths.store}/cookbook 2775 root copypartyaccess - -"
       "d ${cfg.paths.media}/roms 2775 root copypartyaccess - -"
+      "d ${cfg.paths.store}/family 2775 root copypartyaccess - -"
       "d ${cfg.paths.store}/files/shared 2775 root copypartyaccess - -"
       "d ${cfg.paths.store}/corless-archive 2775 root copypartyaccess - -"
       "d /var/lib/copyparty/md-hist 0700 copyparty copyparty - -"
