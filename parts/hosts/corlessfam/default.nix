@@ -14,6 +14,7 @@
       # inputs.self.nixosModules.firefly
       inputs.self.nixosModules.audiobookshelf
       inputs.self.nixosModules.copyparty
+      inputs.self.nixosModules.filebrowser-quantum
       inputs.self.nixosModules.qbittorrent
       inputs.self.nixosModules.cookbook
       inputs.self.nixosModules.forgejo

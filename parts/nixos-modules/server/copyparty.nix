@@ -89,8 +89,8 @@
       };
     };
 
-    # Make files group readable/writeable
-    systemd.services.copyparty.serviceConfig.UMask = lib.mkForce "0022";
+    # Make files group readable/writeable, so other copypartyaccess services (FileBrowser) can edit them
+    systemd.services.copyparty.serviceConfig.UMask = lib.mkForce "0002";
 
     systemd.tmpfiles.rules = [
       "d ${cfg.paths.store}/pgattic 2775 root copypartyaccess - -"

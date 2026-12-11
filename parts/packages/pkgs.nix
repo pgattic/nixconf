@@ -1,6 +1,7 @@
 {
   perSystem = { lib, pkgs, ... }: let
     files = [
+      ./_pkgs/filebrowser-quantum.nix
       ./_pkgs/horizon-launcher.nix
       ./_pkgs/horizon-server.nix
     ];

@@ -1,0 +1,110 @@
+{
+  lib,
+  fetchFromGitHub,
+  buildGo127Module,
+  buildNpmPackage,
+  nix-update-script,
+}:
+
+let
+  version = "2.1.0-stable";
+
+  src = fetchFromGitHub {
+    owner = "gtsteffaniak";
+    repo = "filebrowser";
+    tag = "v${version}";
+    hash = "sha256-p1TcFLdK1CoSELLiaWti3KmD+yqdtSVZgfEIigQX7G4=";
+  };
+
+  frontend = buildNpmPackage {
+    pname = "filebrowser-quantum-frontend";
+    inherit version src;
+
+    sourceRoot = "${src.name}/frontend";
+    npmDepsHash = "sha256-PcU87zyfvBG+q1XPnAVy9UtfYx08ewpbPHbZm/ocFw0=";
+
+    # plyr 3.8.5's preinstall runs `npx only-allow pnpm`, which needs the network. The only other
+    # install script (esbuild) just double-checks its prebuilt binary, so skip them all.
+    npmRebuildFlags = [ "--ignore-scripts" ];
+
+    buildPhase = ''
+      runHook preBuild
+
+      npm run build:docker -- --outDir dist
+
+      runHook postBuild
+    '';
+
+    installPhase = ''
+      runHook preInstall
+
+      mkdir -p $out
+      cp -r dist/* $out
+
+      runHook postInstall
+    '';
+  };
+
+in
+buildGo127Module {
+  pname = "filebrowser-quantum";
+  inherit version src;
+
+  sourceRoot = "${src.name}/backend";
+
+  excludedPackages = [ "/scripts/" ];
+
+  vendorHash = "sha256-ahh0en4DTdZ+7OT98cv7+dUSu7ZzOKXDps1z7aQtDag=";
+
+  # Tests open database fixtures in _docker for writing
+  postUnpack = ''
+    chmod -R u+w ${src.name}/_docker
+  '';
+
+  preBuild = ''
+    cp -r ${frontend}/* internal/web/embed/
+  '';
+
+  # PreservesFilePermissions creates a setuid/setgid file, which the Nix build sandbox doesn't
+  # allow; NoTimingAttack measures response times and fails when the builder is busy.
+  checkFlags = [ "-skip=^(TestResourcePutHandler_PreservesFilePermissions|TestJSONAuth_NoTimingAttack)$" ];
+
+  # goModules inherits preBuild, which would make it depend on the frontend;
+  # nix-update then records the npmDepsHash mismatch as vendorHash
+  overrideModAttrs = {
+    preBuild = "";
+  };
+
+  postInstall = ''
+    mv $out/bin/backend $out/bin/filebrowser-quantum
+  '';
+
+  ldflags = [
+    "-w"
+    "-s"
+    "-X github.com/gtsteffaniak/filebrowser/backend/internal/version.CommitSHA=testingCommit"
+    "-X github.com/gtsteffaniak/filebrowser/backend/internal/version.Version=testing"
+  ];
+
+  passthru = {
+    inherit frontend;
+    updateScript = nix-update-script {
+      extraArgs = [
+        "--subpackage"
+        "frontend"
+      ];
+    };
+  };
+
+  meta = {
+    description = "Access and manage your files from the web";
+    homepage = "https://github.com/gtsteffaniak/filebrowser";
+    changelog = "https://github.com/gtsteffaniak/filebrowser/blob/v${version}/CHANGELOG.md";
+    license = lib.licenses.asl20;
+    maintainers = with lib.maintainers; [
+      jocimsus
+      denperidge
+    ];
+    mainProgram = "filebrowser-quantum";
+  };
+}
