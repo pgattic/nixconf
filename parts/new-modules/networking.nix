@@ -10,6 +10,9 @@
 
     config = lib.mkIf config.nixconf.networking.enable {
       networking.networkmanager.enable = lib.mkDefault true;
+      # nftables firewall backend (note: `networking.firewall.extraInputRules` only works with this,
+      # and `extraCommands` only works without it)
+      networking.nftables.enable = lib.mkDefault true;
       users.users.${config.nixconf.user}.extraGroups = lib.mkAfter [ "networkmanager" ];
     };
   };

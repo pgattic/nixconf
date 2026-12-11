@@ -39,8 +39,8 @@ in {
       environment.OLLAMA_BASE_URL = "http://127.0.0.1:11434";
     };
 
-    networking.firewall.extraCommands = ''
-      iptables -A nixos-fw -p tcp -s ${lanCidr} --dport ${toString port} -j nixos-fw-accept
+    networking.firewall.extraInputRules = ''
+      ip saddr ${lanCidr} tcp dport ${toString port} accept
     '';
   };
 }

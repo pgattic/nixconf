@@ -67,6 +67,7 @@
         # Omarchy Mobile dev stuff
         virtualisation.docker.enable = true;
         users.users.pgattic.extraGroups = [ "docker" ];
+        networking.nftables.enable = false; # Docker manages its own iptables rules; nftables reloads can wipe them
         services.envfs.enable = true;
         networking.networkmanager.ensureProfiles.profiles.omamobile-phone = {
           connection = {
