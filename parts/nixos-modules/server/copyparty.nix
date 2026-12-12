@@ -48,15 +48,6 @@ in {
             A = [ "skylar" ];
           };
         };
-        "/cookbook" = {
-          path = "${cfg.paths.store}/cookbook";
-          access = {
-            A = [ "pgattic" "skylar" ];
-          };
-          flags = {
-            d2d = true; # No indexing/search for this volume
-          };
-        };
         "/roms" = {
           path = "${cfg.paths.media}/roms";
           access = {
@@ -92,7 +83,6 @@ in {
     systemd.tmpfiles.rules = [
       "d ${cfg.paths.store}/pgattic 2775 root copypartyaccess - -"
       "d ${cfg.paths.store}/skylar 2775 root copypartyaccess - -"
-      "d ${cfg.paths.store}/cookbook 2775 root copypartyaccess - -"
       "d ${cfg.paths.media}/roms 2775 root copypartyaccess - -"
       "d ${cfg.paths.store}/family 2775 root copypartyaccess - -"
       "d ${cfg.paths.store}/files/shared 2775 root copypartyaccess - -"

@@ -41,12 +41,11 @@ in {
     # Mirrors copyparty's volumes (copyparty.nix). Only the listed users have a source, with full
     # access (like copyparty's `A`); the built-in `admin` account gets all of them.
     # Not carried over: copyparty's read-only `guest` account (FileBrowser can't declare per-user
-    # read-only access; use a share link instead) and cookbook's no-indexing flag.
+    # read-only access; use a share link instead).
     family = [ "jstucor" "pgattic" "rgattic" "skylar" ];
     sources = [
       { name = "pgattic"; path = "${paths.store}/pgattic"; allow = [ "pgattic" ]; }
       { name = "skylar"; path = "${paths.store}/skylar"; allow = [ "skylar" ]; }
-      { name = "cookbook"; path = "${paths.store}/cookbook"; allow = [ "pgattic" "skylar" ]; }
       { name = "roms"; path = "${paths.media}/roms"; allow = [ "pgattic" ]; }
       { name = "family"; path = "${paths.store}/family"; allow = [ "pgattic" "skylar" ]; }
       { name = "shared"; path = "${paths.store}/files/shared"; allow = family; }

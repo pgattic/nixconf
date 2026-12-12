@@ -1,105 +1,27 @@
-{ self, ... }: {
-  flake.nixosModules.cookbook = { lib, pkgs, ... }: let
-    sourceDir = "${self.lib.server.paths.store}/cookbook";
-    homeDir = "/var/lib/cookbook-site";
-    outputDir = "/var/lib/cookbook-site/public";
-
-    user = "cookbook";
-    group = "cookbook";
-    extraGroups = [ "copypartyaccess" ];
-
-    extraZolaBuildArgs = [ "--force" ];
+{ inputs, self, ... }: {
+  # The cookbook (pgattic/cookbook on the Forgejo), built into a static site at build time and
+  # served straight from the Nix store. Nothing runs on the server for it.
+  # To publish changes: push them to the forge, then
+  #   nix flake update cookbook   # pins the new commit in flake.lock
+  # and rebuild corlessfam. A broken template fails the rebuild, and the old site stays up.
+  flake.nixosModules.cookbook = { pkgs, ... }: let
+    site = pkgs.runCommand "cookbook-site" {
+      nativeBuildInputs = [ pkgs.zola ];
+      # Zola sets up an HTTPS client at startup (for load_data) and panics without CA certs,
+      # even though nothing is downloaded
+      SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+    } ''
+      cp -r ${inputs.cookbook} src
+      chmod -R u+w src
+      cd src
+      zola build --output-dir $out
+    '';
   in {
-    users.users.${user} = {
-      isSystemUser = true;
-      group = group;
-      home = "/var/lib/cookbook-site";
-      createHome = false; # let tmpfiles be in charge of ownership
-      extraGroups = extraGroups;
-    };
-    users.groups.${group} = { };
-
-    systemd.tmpfiles.rules = [
-      "d ${homeDir} 0755 ${user} ${group} - -"
-      "d ${outputDir} 0755 ${user} ${group} - -"
-    ];
-
-    # One-shot build (also reused by the watcher)
-    systemd.services.cookbook-zola-build = {
-      description = "Build Zola cookbook site";
-      wantedBy = [ "multi-user.target" ];
-      after = [ "network.target" ];
-      serviceConfig = {
-        Type = "oneshot";
-        User = user;
-        Group = group;
-        WorkingDirectory = sourceDir;
-        UMask = "0022";
-      };
-      path = [ pkgs.zola pkgs.coreutils ];
-      script = ''
-        set -euo pipefail
-        mkdir -p ${lib.escapeShellArg outputDir}
-        zola build \
-          --output-dir ${lib.escapeShellArg outputDir} \
-          ${lib.escapeShellArgs extraZolaBuildArgs}
-      '';
-    };
-
-    # Watch for changes and rebuild
-    systemd.services.cookbook-zola-watch = {
-      description = "Watch Zola cookbook sources and rebuild on change";
-      wantedBy = [ "multi-user.target" ];
-      after = [ "cookbook-zola-build.service" ];
-      requires = [ "cookbook-zola-build.service" ];
-
-      serviceConfig = {
-        User = user;
-        Group = group;
-        WorkingDirectory = sourceDir;
-        Restart = "always";
-        RestartSec = 1;
-        UMask = "0022";
-      };
-
-      path = [ pkgs.inotify-tools pkgs.zola pkgs.coreutils pkgs.bash ];
-
-      script = ''
-        set -euo pipefail
-
-        # Debounce: if a bunch of writes happen quickly (editor save), rebuild once.
-        rebuild() {
-          echo "[cookbook] rebuilding..."
-          zola build --output-dir ${lib.escapeShellArg outputDir} ${lib.escapeShellArgs extraZolaBuildArgs}
-          echo "[cookbook] done"
-        }
-
-        rebuild
-
-        # Watch typical Zola dirs/files; adjust if your site layout differs
-        while true; do
-          inotifywait -r -e modify,create,delete,move \
-            . 2>/dev/null || true
-
-          # small debounce window
-          sleep 0.25
-          # drain queued events
-          while inotifywait -r -t 0.1 -e modify,create,delete,move \
-            . 2>/dev/null; do
-            true
-          done
-
-          rebuild || true
-        done
-      '';
-    };
-
     services.nginx.virtualHosts."cookbook.${self.lib.server.domain}" = {
       forceSSL = true;
       enableACME = true;
-      root = outputDir;
+      root = site;
 
-      # Nice defaults for static sites
       locations."/" = {
         extraConfig = ''
           try_files $uri $uri/ =404;

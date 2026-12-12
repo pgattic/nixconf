@@ -165,6 +165,22 @@
         "type": "github"
       }
     },
+    "cookbook": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1788982503,
+        "narHash": "sha256-jjwOLOED74Wgr6Pf2SQJYTGaxk8BTPC9s0gu17RIPd0=",
+        "ref": "refs/heads/master",
+        "rev": "a83190a2023789f8bc432662f90ebb6ec77a8679",
+        "revCount": 5,
+        "type": "git",
+        "url": "https://git.corlessfamily.net/pgattic/cookbook.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://git.corlessfamily.net/pgattic/cookbook.git"
+      }
+    },
     "copyparty": {
       "inputs": {
         "flake-utils": "flake-utils",
@@ -585,6 +601,7 @@
         "asahix": "asahix",
         "barp": "barp",
         "bootmap": "bootmap",
+        "cookbook": "cookbook",
         "copyparty": "copyparty",
         "dark-text-src": "dark-text-src",
         "flake-parts": "flake-parts",

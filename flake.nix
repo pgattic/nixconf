@@ -58,6 +58,10 @@
     barp = {
       url = "github:pgattic/barp";
     };
+    cookbook = {
+      url = "git+https://git.corlessfamily.net/pgattic/cookbook.git"; # public repo on our Forgejo
+      flake = false; # just the Zola source (its own flake only has a dev shell)
+    };
     scripguessr = {
       url = "github:pgattic/scripguessr";
       inputs.nixpkgs.follows = "nixpkgs";
