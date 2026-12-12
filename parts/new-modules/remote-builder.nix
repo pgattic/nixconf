@@ -15,6 +15,8 @@
       # 3. Include this module on the client's NixOS config and rebuild the client
       # 4. SSH into corlessfam's remote builder user once to add it to the client's trusted hosts list:
       #    `sudo ssh -i /root/.ssh/nixbuilder_ed25519 nixbuilder@corlessfamily.net`
+      #    (Builder keys only run the Nix daemon, so after accepting the host key this just sits
+      #    there with no prompt; press Ctrl-C.)
       nix = {
         distributedBuilds = true;
         buildMachines = [

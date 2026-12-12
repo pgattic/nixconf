@@ -79,8 +79,13 @@
               group = "nixbuilder";
               home = "/var/lib/nixbuilder";
               createHome = true;
-              shell = pkgs.bashInteractive;
-              openssh.authorizedKeys.keys = self.lib.keys.builder;
+              shell = pkgs.bashInteractive; # sshd runs the forced command below through this shell
+              # Builder keys can only talk to the Nix daemon (what `ssh-ng://` remote builds use):
+              # no shell, port/agent/X11 forwarding or PTY. nixbuilder is still a trusted Nix user,
+              # so a builder key still effectively has root through the daemon; keep them root-only.
+              openssh.authorizedKeys.keys = map
+                (key: ''restrict,command="${config.nix.package}/bin/nix-daemon --stdio" ${key}'')
+                self.lib.keys.builder;
             };
             pgattic.openssh.authorizedKeys.keys = self.lib.keys.ssh;
           };
