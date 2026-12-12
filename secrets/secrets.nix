@@ -23,5 +23,8 @@ in {
   "kanidm-oauth-immich.age" = { publicKeys = all; armor = true; };
   "kanidm-oauth-audiobookshelf.age" = { publicKeys = all; armor = true; };
   "kanidm-oauth-filebrowser.age" = { publicKeys = all; armor = true; };
+  "mullvad-wg.age" = { publicKeys = all; armor = true; };
+  "barp-hash-pgattic.age" = { publicKeys = all; armor = true; };
+  "barp-hash-guest.age" = { publicKeys = all; armor = true; };
 }
 

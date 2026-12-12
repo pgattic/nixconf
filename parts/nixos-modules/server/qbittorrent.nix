@@ -48,12 +48,17 @@
 
     vpnNamespaces."wg" = {
       enable = true;
-      wireguardConfigFile = "${self.lib.server.paths.secrets}/mullvad_wireguard_linux_us_slc/us-slc-wg-301.conf";
+      wireguardConfigFile = config.age.secrets.mullvad-wg.path;
       allowedIngress = [ lanCidr ];
       portMappings = [
         { from = webuiPort; to = webuiPort; protocol = "tcp"; }
         { from = peerPort; to = peerPort; protocol = "both"; }
       ];
+    };
+    # Mullvad WireGuard config (with its private key); wg.service runs as root
+    age.secrets.mullvad-wg = {
+      file = ../../../secrets/mullvad-wg.age;
+      owner = "root"; group = "root"; mode = "0400";
     };
 
     services.qbittorrent = {

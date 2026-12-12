@@ -1,5 +1,7 @@
 { inputs, self, ... }: let port = 3251; in {
-  flake.nixosModules.barp = {
+  flake.nixosModules.barp = { config, lib, ... }: let
+    hashSecrets = [ "pgattic" "guest" ];
+  in {
     imports = [
       inputs.barp.nixosModules.default
     ];
@@ -9,14 +11,24 @@
       enable = true;
       romsPath = "/tank/media/roms";
       savesPath = "/tank/store/barp";
-      users = {
-        pgattic.passwordHashFile = "/tank/secrets/barp-hashes/pgattic";
-        guest.passwordHashFile = "/tank/secrets/barp-hashes/guest";
-      };
+      users = lib.genAttrs hashSecrets (name: {
+        passwordHashFile = config.age.secrets."barp-hash-${name}".path;
+      });
     };
 
-    systemd.services.barp.after = [ "zfs-mount.service" ];
-    systemd.services.barp.requires = [ "zfs-mount.service" ];
+    # barp runs as a DynamicUser (no fixed uid to own a file) and reads the hash files directly,
+    # so it gets them through a group
+    users.groups.barp-secrets = { };
+    age.secrets = lib.genAttrs (map (name: "barp-hash-${name}") hashSecrets) (secret: {
+      file = ../../../secrets/${secret}.age;
+      owner = "root"; group = "barp-secrets"; mode = "0440";
+    });
+
+    systemd.services.barp = {
+      after = [ "zfs-mount.service" ];
+      requires = [ "zfs-mount.service" ];
+      serviceConfig.SupplementaryGroups = [ "barp-secrets" ];
+    };
 
     systemd.tmpfiles.rules = [
       "d /tank/store/barp 0750 barp barp -"
