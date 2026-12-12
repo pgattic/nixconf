@@ -192,6 +192,7 @@ in {
 
     services.kanidm.provision.systems.oauth2.filebrowser = {
       displayName = "FileBrowser";
+      imageFile = "${package.frontend}/img/icons/favicon.svg"; # app icon on Kanidm's apps page
       originUrl = "https://${host}/api/auth/oidc/callback";
       originLanding = "https://${host}/api/auth/oidc/login"; # straight into the Kanidm login
       basicSecretFile = config.age.secrets.kanidm-oauth-filebrowser.path;

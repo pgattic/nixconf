@@ -27,6 +27,7 @@ in {
     # login by entering the old Forgejo password once (Forgejo's default ACCOUNT_LINKING = login).
     services.kanidm.provision.systems.oauth2.forgejo = {
       displayName = "Forgejo";
+      imageFile = "${config.services.forgejo.package.src}/public/assets/img/logo.svg"; # app icon on Kanidm's apps page
       originUrl = "https://${host}/user/oauth2/kanidm/callback";
       originLanding = "https://${host}/user/oauth2/kanidm";
       basicSecretFile = config.age.secrets.kanidm-oauth-forgejo.path;

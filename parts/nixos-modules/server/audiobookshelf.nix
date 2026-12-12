@@ -49,6 +49,7 @@ in {
     #   Allowed Mobile Redirect URIs: audiobookshelf://oauth  (the default)
     services.kanidm.provision.systems.oauth2.audiobookshelf = {
       displayName = "Audiobookshelf";
+      imageFile = "${config.services.audiobookshelf.package}/lib/node_modules/audiobookshelf/client/dist/icon.svg"; # app icon on Kanidm's apps page
       originUrl = [
         "https://${host}/auth/openid/callback"
         "https://${host}/auth/openid/mobile-redirect"

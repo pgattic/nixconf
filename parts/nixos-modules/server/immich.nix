@@ -34,6 +34,7 @@ in {
     };
     services.kanidm.provision.systems.oauth2.immich = {
       displayName = "Immich";
+      imageFile = "${config.services.immich.package}/lib/node_modules/immich/build/www/icon.svg"; # app icon on Kanidm's apps page
       originUrl = [
         "https://${host}/auth/login"
         "https://${host}/user-settings"
