@@ -3,8 +3,10 @@
     port = 6767;
     lanCidr = "192.168.1.0/24";
     serverIp = "192.168.1.2"; # DHCP reservation on the router
-    uid = 987;
-    gid = 987;
+    # Fixed ids for the container (PUID/PGID). Must not collide with ids NixOS already handed out
+    # automatically (987 did: it was audiobookshelf's uid and jellyfin's gid).
+    uid = 950;
+    gid = 950;
   in {
     virtualisation.podman.enable = true;
     virtualisation.oci-containers.backend = "podman";

@@ -9,6 +9,33 @@ in {
     };
     users.users.audiobookshelf.extraGroups = [ "media" ];
 
+    # Sandboxing (the module sets none): the whole system is read-only, except its state and the
+    # library folders it saves uploads, podcast episodes and covers into. No MemoryDenyWriteExecute:
+    # Node's JIT needs writable+executable memory.
+    systemd.services.audiobookshelf.serviceConfig = {
+      ProtectSystem = "strict";
+      ReadWritePaths = [ "${self.lib.server.paths.media}/audiobooks" "${self.lib.server.paths.media}/books" ];
+      ProtectHome = true;
+      PrivateTmp = true;
+      PrivateDevices = true;
+      NoNewPrivileges = true;
+      CapabilityBoundingSet = "";
+      ProtectKernelTunables = true;
+      ProtectKernelModules = true;
+      ProtectKernelLogs = true;
+      ProtectControlGroups = true;
+      ProtectClock = true;
+      ProtectHostname = true;
+      ProtectProc = "invisible";
+      RestrictNamespaces = true;
+      RestrictRealtime = true;
+      RestrictSUIDSGID = true;
+      LockPersonality = true;
+      RestrictAddressFamilies = [ "AF_UNIX" "AF_INET" "AF_INET6" "AF_NETLINK" ];
+      SystemCallArchitectures = "native";
+      SystemCallFilter = [ "@system-service" ];
+    };
+
     # Single sign-on through Kanidm (see kanidm.nix); only `audiobookshelf_users` gets in.
     # Audiobookshelf keeps its OIDC settings in its own database, so they're entered once in the
     # web UI (Settings -> Authentication -> OpenID Connect):

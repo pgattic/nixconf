@@ -21,6 +21,27 @@
     '';
     systemd.services.scripguessr.environment.PGDATABASE = lib.mkForce "scripguessr_phoenix";
 
+    # Extra sandboxing on top of the module's (ProtectSystem=strict, PrivateTmp, ...). No
+    # MemoryDenyWriteExecute: the BEAM JIT needs writable+executable memory.
+    systemd.services.scripguessr.serviceConfig = {
+      PrivateDevices = true;
+      CapabilityBoundingSet = "";
+      ProtectKernelTunables = true;
+      ProtectKernelModules = true;
+      ProtectKernelLogs = true;
+      ProtectControlGroups = true;
+      ProtectClock = true;
+      ProtectHostname = true;
+      ProtectProc = "invisible";
+      RestrictNamespaces = true;
+      RestrictRealtime = true;
+      RestrictSUIDSGID = true;
+      LockPersonality = true;
+      RestrictAddressFamilies = [ "AF_UNIX" "AF_INET" "AF_INET6" "AF_NETLINK" ];
+      SystemCallArchitectures = "native";
+      SystemCallFilter = [ "@system-service" ];
+    };
+
     services.nginx.virtualHosts."scripguessr.${self.lib.server.domain}" = {
       enableACME = true;
       forceSSL = true;
