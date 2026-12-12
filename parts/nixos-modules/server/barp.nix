@@ -27,7 +27,12 @@
     systemd.services.barp = {
       after = [ "zfs-mount.service" ];
       requires = [ "zfs-mount.service" ];
-      serviceConfig.SupplementaryGroups = [ "barp-secrets" ];
+      serviceConfig = {
+        SupplementaryGroups = [ "barp-secrets" ];
+        # barp always listens on 0.0.0.0 (no bind option yet), so only let localhost (nginx) talk to it
+        IPAddressAllow = "localhost";
+        IPAddressDeny = "any";
+      };
     };
 
     systemd.tmpfiles.rules = [

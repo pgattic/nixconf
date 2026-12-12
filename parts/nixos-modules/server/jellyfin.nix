@@ -13,6 +13,23 @@
     systemd.services.jellyfin.after = [ "zfs-mount.service" ];
     systemd.services.jellyfin.requires = [ "zfs-mount.service" ];
 
+    # Jellyfin has no NixOS option for this, so set it in its network.xml on every start (once
+    # Jellyfin has created it): listen on localhost only (it's only used through nginx), and turn
+    # off LAN auto-discovery (UDP 7359), which points clients at port 8096 directly.
+    systemd.services.jellyfin.preStart = let
+      networkXml = "${config.services.jellyfin.configDir}/network.xml";
+    in ''
+      if [ -f ${networkXml} ]; then
+        ${pkgs.xmlstarlet}/bin/xmlstarlet ed -L \
+          -d '/NetworkConfiguration/LocalNetworkAddresses' \
+          -s '/NetworkConfiguration' -t elem -n LocalNetworkAddresses \
+          -s '/NetworkConfiguration/LocalNetworkAddresses' -t elem -n string -v 127.0.0.1 \
+          -d '/NetworkConfiguration/AutoDiscovery' \
+          -s '/NetworkConfiguration' -t elem -n AutoDiscovery -v false \
+          ${networkXml}
+      fi
+    '';
+
     services.nginx.virtualHosts."cinema.${self.lib.server.domain}" = {
       enableACME = true;
       forceSSL = true;

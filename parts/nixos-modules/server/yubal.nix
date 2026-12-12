@@ -2,6 +2,7 @@
   flake.nixosModules.yubal = { ... }: let
     port = 6767;
     lanCidr = "192.168.1.0/24";
+    serverIp = "192.168.1.2"; # DHCP reservation on the router
     uid = 987;
     gid = 987;
   in {
@@ -19,7 +20,9 @@
     virtualisation.oci-containers.containers.yubal = {
       image = "ghcr.io/guillevc/yubal:latest";
       autoStart = true;
-      ports = [ "${toString port}:${toString port}" ];
+      # Podman forwards published ports with its own nftables rules, which skip the LAN-only rule
+      # below, so publish on the server's LAN address only (not on every interface).
+      ports = [ "${serverIp}:${toString port}:${toString port}" ];
       volumes = [
         "${self.lib.server.paths.media}/music:/app/data"
         "${self.lib.server.paths.appdata}/yubal:/app/config"
