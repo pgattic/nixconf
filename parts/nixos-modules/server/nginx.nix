@@ -5,15 +5,9 @@
       recommendedProxySettings = true;
       recommendedTlsSettings = true;
     };
-    networking.firewall = {
-      allowedTCPPorts = [
-        # 53 # DNS
-        80 # HTTP
-        443 # HTTPS
-      ];
-      allowedUDPPorts = [
-        53
-      ];
-    };
+    networking.firewall.allowedTCPPorts = [
+      80 # HTTP
+      443 # HTTPS
+    ];
   };
 }

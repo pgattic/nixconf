@@ -19,9 +19,6 @@
       };
     };
     systemd.services.minetest-server.environment.MINETEST_GAME_PATH = self'.packages.mineclonia-game;
-    networking.firewall = {
-      allowedTCPPorts = [ 30000 ];
-      allowedUDPPorts = [ 30000 ];
-    };
+    networking.firewall.allowedUDPPorts = [ 30000 ]; # Luanti is UDP only
   });
 }
