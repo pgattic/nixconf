@@ -29,10 +29,11 @@ in {
 
     # Each account has exactly one login method, so anyone who signs in with Kanidm (the
     # `filebrowser_users` group) must NOT be listed here: `user set` would turn their account into
-    # a password account and Kanidm logins would fail with "invalid login method". pgattic is
-    # Kanidm-only and gets admin from the `admins` group (adminGroup below).
+    # a password account and Kanidm logins would fail with "invalid login method". Every other
+    # account in the `allow` lists below is switched to Kanidm login on start (see sourceScopesSql),
+    # so moving someone to Kanidm is: add them to `filebrowser_users`, remove them here.
+    # pgattic gets admin from the `admins` group (adminGroup below).
     users = {
-      skylar = { passwordSecret = "copyparty-skylar"; };
       rgattic = { passwordSecret = "copyparty-rgattic"; };
       jstucor = { passwordSecret = "copyparty-jstucor"; };
     };
@@ -65,7 +66,11 @@ in {
       paths = sqlString (builtins.toJSON (map (s: s.path) (sourcesOf account)));
       links = "json_each(users.user_data, '$.settings.sidebarLinks')";
       isSource = "json_extract(value, '$.category') = 'source'";
-    in ''
+    in lib.optionalString (account != "admin" && !(users ? ${account})) ''
+      -- Not a password user: make it a Kanidm account (and drop any old password hash)
+      UPDATE users SET user_data = json_remove(json_set(user_data, '$.loginMethod', 'oidc'), '$.password')
+        WHERE username = ${sqlString account} AND json_extract(user_data, '$.loginMethod') != 'oidc';
+    '' + ''
       UPDATE users SET user_data = json_remove(
           json_set(user_data, '$.backendScopes', json(${sqlString (builtins.toJSON scopes)})),
           '$.declinedDefaultSources')
