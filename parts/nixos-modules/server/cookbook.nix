@@ -111,8 +111,7 @@
 
         # Cache static assets aggressively
         location ~* \.(css|js|png|jpg|jpeg|gif|svg|webp|ico|woff2?)$ {
-          expires 30d;
-          add_header Cache-Control "public, max-age=2592000, immutable";
+          expires 30d; # Cache-Control: max-age=2592000 (no add_header here: it would drop the security headers from nginx.nix)
           try_files $uri =404;
         }
       '';
