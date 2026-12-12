@@ -58,19 +58,18 @@ in {
           forgejo_users = { };
           immich_users = { };
           audiobookshelf_users = { };
-          copyparty_users = { };
-          filebrowser_users = { }; # FileBrowser Quantum trial
+          filebrowser_users = { };
           jellyfin_users = { };
         };
 
         persons = {
           pgattic = {
             displayName = "Preston";
-            groups = [ "admins" "forgejo_users" "immich_users" "audiobookshelf_users" "copyparty_users" "filebrowser_users" "jellyfin_users" ];
+            groups = [ "admins" "forgejo_users" "immich_users" "audiobookshelf_users" "filebrowser_users" "jellyfin_users" ];
           };
-          skylar = { displayName = "Skylar"; groups = [ "immich_users" "audiobookshelf_users" "copyparty_users" "jellyfin_users" ]; };
-          rgattic = { displayName = "Ryan"; groups = [ "audiobookshelf_users" "copyparty_users" "jellyfin_users" ]; };
-          jstucor = { displayName = "Jacob"; groups = [ "copyparty_users" "jellyfin_users" ]; };
+          skylar = { displayName = "Skylar"; groups = [ "immich_users" "audiobookshelf_users" "jellyfin_users" ]; };
+          rgattic = { displayName = "Ryan"; groups = [ "audiobookshelf_users" "jellyfin_users" ]; };
+          jstucor = { displayName = "Jacob"; groups = [ "jellyfin_users" ]; };
           maureen = { displayName = "Maureen"; groups = [ "immich_users" ]; };
           fia = { displayName = "Sophia"; groups = [ "jellyfin_users" ]; };
           sanomer = { displayName = "Niko"; groups = [ "jellyfin_users" ]; };

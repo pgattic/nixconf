@@ -22,8 +22,6 @@ in {
   "kanidm-idm-admin.age" = { publicKeys = all; armor = true; };
   "kanidm-oauth-immich.age" = { publicKeys = all; armor = true; };
   "kanidm-oauth-audiobookshelf.age" = { publicKeys = all; armor = true; };
-  "kanidm-oauth-copyparty.age" = { publicKeys = all; armor = true; };
-  "oauth2-proxy-env.age" = { publicKeys = all; armor = true; };
   "kanidm-oauth-filebrowser.age" = { publicKeys = all; armor = true; };
 }
 

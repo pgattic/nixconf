@@ -1,4 +1,9 @@
-{ inputs, self, ... }: let port = 3683; in {
+{ inputs, self, ... }: let
+  port = 3683;
+  # Replaced by FileBrowser Quantum at files.<domain>; kept LAN-only here as a fallback for now.
+  host = "copyparty.${self.lib.server.domain}";
+  lanCidr = "192.168.1.0/24";
+in {
   flake.nixosModules.copyparty = { config, lib, ... }: let cfg = self.lib.server; in {
 
     imports = [ inputs.copyparty.nixosModules.default ];
@@ -22,14 +27,6 @@
         xff-hdr = "x-forwarded-for";
         xff-src = [ "127.0.0.1" "::1" ];
         rproxy = 1;
-        # Log in whoever oauth2-proxy (i.e. Kanidm) says this is, using the copyparty account of the
-        # same name. Only trusted from xff-src (nginx), which always overwrites the header.
-        idp-h-usr = "x-idp-user";
-        # IdP mode drops password login by default (auth-ord = idp,ipu); keep both. With `pw` in
-        # here, the login page shows the password field *and* a button for Kanidm.
-        auth-ord = "idp,pw";
-        idp-login = "/oauth2/start?rd={dst}";
-        idp-login-t = "Login with Kanidm";
       };
       accounts = {
         pgattic.passwordFile = config.age.secrets.copyparty-pgattic.path;
@@ -133,98 +130,23 @@
     #   '';
     # };
 
-    # Optional single sign-on: nginx asks oauth2-proxy about every request. With a Kanidm session
-    # (only the `copyparty_users` group can get one, see kanidm.nix), copyparty logs you in via the
-    # X-Idp-User header; without one, the request goes through untouched and copyparty's own logins
-    # (passwords, WebDAV, share links) work as before.
-    #   Sign in with Kanidm:  https://files.<domain>/sso
-    #   Sign out of Kanidm:   https://files.<domain>/oauth2/sign_out
-    services.oauth2-proxy = {
-      enable = true;
-      provider = "oidc";
-      oidcIssuerUrl = "https://auth.${cfg.domain}/oauth2/openid/copyparty";
-      clientID = "copyparty";
-      clientSecretFile = config.age.secrets.kanidm-oauth-copyparty.path;
-      keyFile = config.age.secrets.oauth2-proxy-env.path; # OAUTH2_PROXY_COOKIE_SECRET=...
-      email.domains = [ "*" ]; # Kanidm already decides who's allowed
-      setXauthrequest = true;
-      reverseProxy = true;
-      trustedProxyIP = [ "127.0.0.1" "::1" ]; # only nginx may set X-Forwarded-*
-      approvalPrompt = "auto"; # don't make Kanidm ask for consent on every login
-      extraConfig = {
-        code-challenge-method = "S256"; # PKCE, which Kanidm requires
-        skip-provider-button = true; # go straight to Kanidm instead of a "Sign in" page
-        provider-display-name = "Kanidm";
-      };
-    };
-    services.kanidm.provision.systems.oauth2.copyparty = {
-      displayName = "Copyparty";
-      originUrl = "https://files.${cfg.domain}/oauth2/callback";
-      originLanding = "https://files.${cfg.domain}/";
-      basicSecretFile = config.age.secrets.kanidm-oauth-copyparty.path;
-      preferShortUsername = true; # preferred_username = "pgattic", matching the copyparty accounts
-      scopeMaps.copyparty_users = [ "openid" "email" "profile" ];
-    };
-    age.secrets.kanidm-oauth-copyparty = {
-      file = ../../../secrets/kanidm-oauth-copyparty.age;
-      owner = "kanidm"; group = "kanidm"; mode = "0400"; # oauth2-proxy reads it via LoadCredential
-    };
-    age.secrets.oauth2-proxy-env = {
-      file = ../../../secrets/oauth2-proxy-env.age;
-      owner = "root"; group = "root"; mode = "0400";
-    };
-
-    services.nginx.virtualHosts."files.${cfg.domain}" = let
-      copyparty = "http://127.0.0.1:${builtins.toString port}";
-      oauth2Proxy = config.services.oauth2-proxy.httpAddress;
-      common = ''
-        client_max_body_size 50000M;
-        proxy_read_timeout   600s;
-        proxy_send_timeout   600s;
-        send_timeout         600s;
-      '';
-    in {
+    services.nginx.virtualHosts.${host} = {
       enableACME = true;
       forceSSL = true;
-      locations = {
-        "/" = {
-          proxyPass = copyparty;
-          proxyWebsockets = true;
-          extraConfig = common + ''
-            auth_request /oauth2/auth;
-            # Kanidm username for copyparty's idp-h-usr (always set here, so clients can't forge it)
-            auth_request_set $idp_user $upstream_http_x_auth_request_preferred_username;
-            proxy_set_header X-Idp-User $idp_user;
-            auth_request_set $auth_cookie $upstream_http_set_cookie;
-            add_header Set-Cookie $auth_cookie;
-            # No Kanidm session (401), or oauth2-proxy down (500): fall through to plain copyparty
-            error_page 401 500 = @copyparty;
-          '';
-        };
-        "@copyparty" = {
-          proxyPass = copyparty;
-          proxyWebsockets = true;
-          extraConfig = common + ''
-            proxy_set_header X-Idp-User ""; # strips any client-supplied value
-          '';
-        };
-        "= /sso".return = "302 /oauth2/start?rd=%2F";
-        "/oauth2/" = {
-          proxyPass = oauth2Proxy;
-          extraConfig = ''
-            proxy_set_header X-Scheme                $scheme;
-            proxy_set_header X-Auth-Request-Redirect $scheme://$host$request_uri;
-          '';
-        };
-        "= /oauth2/auth" = {
-          proxyPass = "${oauth2Proxy}/oauth2/auth";
-          extraConfig = ''
-            internal;
-            proxy_set_header X-Scheme $scheme;
-            proxy_pass_request_body off;
-            proxy_set_header Content-Length "";
-          '';
-        };
+      locations."/" = {
+        proxyPass = "http://127.0.0.1:${builtins.toString port}";
+        proxyWebsockets = true;
+        extraConfig = ''
+          # LAN only. LAN devices using the public name are hairpinned by the router and arrive
+          # from 192.168.1.1, so they're covered too. (Per location, so ACME's challenge stays reachable.)
+          allow ${lanCidr};
+          deny all;
+
+          client_max_body_size 50000M;
+          proxy_read_timeout   600s;
+          proxy_send_timeout   600s;
+          send_timeout         600s;
+        '';
       };
     };
   };

@@ -7,13 +7,13 @@
 }:
 
 let
-  version = "2.1.0-stable";
+  version = "2.2.1-beta";
 
   src = fetchFromGitHub {
     owner = "gtsteffaniak";
     repo = "filebrowser";
     tag = "v${version}";
-    hash = "sha256-p1TcFLdK1CoSELLiaWti3KmD+yqdtSVZgfEIigQX7G4=";
+    hash = "sha256-tbyPrUHFDvI0n+M4fxJyitlr2negfuvNJ1ZMNn917BU=";
   };
 
   frontend = buildNpmPackage {
@@ -21,7 +21,7 @@ let
     inherit version src;
 
     sourceRoot = "${src.name}/frontend";
-    npmDepsHash = "sha256-PcU87zyfvBG+q1XPnAVy9UtfYx08ewpbPHbZm/ocFw0=";
+    npmDepsHash = "sha256-PrfjO++xbw80lBd/vo+DQRZhX9j1sMt0nTEpqa1KSUk=";
 
     # plyr 3.8.5's preinstall runs `npx only-allow pnpm`, which needs the network. The only other
     # install script (esbuild) just double-checks its prebuilt binary, so skip them all.
@@ -54,7 +54,7 @@ buildGo127Module {
 
   excludedPackages = [ "/scripts/" ];
 
-  vendorHash = "sha256-ahh0en4DTdZ+7OT98cv7+dUSu7ZzOKXDps1z7aQtDag=";
+  vendorHash = "sha256-gUEcoVryW9tIHyYz2D83Bai5qB8RxlfaEvREN4yMM9U=";
 
   # Tests open database fixtures in _docker for writing
   postUnpack = ''
@@ -62,7 +62,8 @@ buildGo127Module {
   '';
 
   preBuild = ''
-    cp -r ${frontend}/* internal/web/embed/
+    # 2.2 moved the embedded frontend from internal/web/embed to internal/web/dist
+    cp -r ${frontend}/* internal/web/dist/
   '';
 
   # PreservesFilePermissions creates a setuid/setgid file, which the Nix build sandbox doesn't
