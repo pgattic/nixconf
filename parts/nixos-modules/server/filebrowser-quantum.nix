@@ -152,12 +152,22 @@ in {
     systemd.services.filebrowser-quantum = {
       description = "FileBrowser Quantum";
       wantedBy = [ "multi-user.target" ];
-      after = [ "network.target" "zfs-mount.service" ];
+      # FileBrowser checks its OIDC provider on every start (`user set` included) and exits if it
+      # can't reach it, so start after Kanidm and nginx (auth.<domain> goes through nginx)
+      after = [ "network.target" "zfs-mount.service" "kanidm.service" "nginx.service" ];
       requires = [ "zfs-mount.service" ];
       path = [ pkgs.ffmpeg-headless ]; # video thumbnails/previews
       # Apply declared users and their sources before the server opens the database.
       # (`user set` only reads a piped password when --no-input is NOT given.)
-      preStart = lib.concatStrings (
+      preStart = ''
+        # Kanidm can take a moment to answer after (re)starting, e.g. when a rebuild restarts it
+        # at the same time; wait up to a minute (then carry on, and fail as before if it's down)
+        for _ in $(seq 60); do
+          ${pkgs.curl}/bin/curl --silent --fail --max-time 5 --output /dev/null \
+            https://${authHost}/oauth2/openid/filebrowser/.well-known/openid-configuration && break
+          sleep 1
+        done
+      '' + lib.concatStrings (
         lib.mapAttrsToList (name: u: ''
           printf '%s\n' "$(cat "$CREDENTIALS_DIRECTORY/pw-${name}")" \
             | ${exe} user set ${name} ${lib.optionalString (u.admin or false) "--admin"} --password -c ${configFile}
