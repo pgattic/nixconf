@@ -46,6 +46,8 @@ in {
     #   Match existing users by: username
     #   Auto Register:         on
     #   Group Claim:           abs_groups
+    #   Auto Launch:           on (the login page goes straight to Kanidm; /login?autoLaunch=0 skips it)
+    #   Button text:           Login with Kanidm
     #   Allowed Mobile Redirect URIs: audiobookshelf://oauth  (the default)
     services.kanidm.provision.systems.oauth2.audiobookshelf = {
       displayName = "Audiobookshelf";
@@ -53,6 +55,10 @@ in {
       originUrl = [
         "https://${host}/auth/openid/callback"
         "https://${host}/auth/openid/mobile-redirect"
+        # ABS also lives under its internal /audiobookshelf base path, and with "Subfolder for
+        # redirect URLs" set to it (the UI default here) it sends these instead
+        "https://${host}/audiobookshelf/auth/openid/callback"
+        "https://${host}/audiobookshelf/auth/openid/mobile-redirect"
       ];
       originLanding = "https://${host}/login";
       basicSecretFile = config.age.secrets.kanidm-oauth-audiobookshelf.path;
