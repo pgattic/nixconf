@@ -20,7 +20,10 @@
     };
 
     virtualisation.oci-containers.containers.yubal = {
-      image = "ghcr.io/guillevc/yubal:latest";
+      # Pinned (tag + digest), so a new or compromised upstream push is never deployed on its own.
+      # To update: pick a release (github.com/guillevc/yubal/releases) and get its digest with
+      #   nix run nixpkgs#skopeo -- inspect --format "{{.Digest}}" docker://ghcr.io/guillevc/yubal:<version>
+      image = "ghcr.io/guillevc/yubal:0.10.0@sha256:1447663d19eb69e4c6c6d274e979a99c4013a7d0a7666ca1bf2127612cd639eb";
       autoStart = true;
       # Podman forwards published ports with its own nftables rules, which skip the LAN-only rule
       # below, so publish on the server's LAN address only (not on every interface).
