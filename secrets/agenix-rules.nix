@@ -29,5 +29,6 @@ in {
   "kanidm-oauth-barp.age" = { publicKeys = all; armor = true; };
   "ntfy-env.age" = { publicKeys = all; armor = true; };
   "ntfy-alerts-token.age" = { publicKeys = all; armor = true; };
+  "scripguessr-env.age" = { publicKeys = all; armor = true; };
 }
 

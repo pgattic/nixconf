@@ -8,8 +8,12 @@
       enable = true;
       port = port;
       hostName = "scripguessr.${self.lib.server.domain}";
-      environmentFile = "/tank/secrets/scripguessr/runtime.env";
+      environmentFile = config.age.secrets.scripguessr-env.path; # SECRET_KEY_BASE etc.
       configureNginx = false;
+    };
+    age.secrets.scripguessr-env = {
+      file = ../../../secrets/scripguessr-env.age;
+      owner = "root"; group = "root"; mode = "0400"; # read by systemd (EnvironmentFile)
     };
 
     # Keep the Rust database intact; Phoenix uses a separate database.
