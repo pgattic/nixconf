@@ -59,13 +59,14 @@ in {
           immich_users = { };
           audiobookshelf_users = { };
           filebrowser_users = { };
+          barp_users = { };
           jellyfin_users = { };
         };
 
         persons = {
           pgattic = {
             displayName = "Preston";
-            groups = [ "admins" "forgejo_users" "immich_users" "audiobookshelf_users" "filebrowser_users" "jellyfin_users" ];
+            groups = [ "admins" "forgejo_users" "immich_users" "audiobookshelf_users" "filebrowser_users" "barp_users" "jellyfin_users" ];
           };
           skylar = { displayName = "Skylar"; groups = [ "immich_users" "audiobookshelf_users" "filebrowser_users" "jellyfin_users" ]; };
           rgattic = { displayName = "Ryan"; groups = [ "audiobookshelf_users" "jellyfin_users" ]; };

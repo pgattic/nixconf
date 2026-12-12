@@ -194,7 +194,7 @@ in {
     services.kanidm.provision.systems.oauth2.filebrowser = {
       displayName = "FileBrowser";
       originUrl = "https://${host}/api/auth/oidc/callback";
-      originLanding = "https://${host}/";
+      originLanding = "https://${host}/api/auth/oidc/login"; # straight into the Kanidm login
       basicSecretFile = config.age.secrets.kanidm-oauth-filebrowser.path;
       preferShortUsername = true;
       allowInsecureClientDisablePkce = true; # Quantum 2.0.2 doesn't send PKCE

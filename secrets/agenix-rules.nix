@@ -26,5 +26,6 @@ in {
   "mullvad-wg.age" = { publicKeys = all; armor = true; };
   "barp-hash-pgattic.age" = { publicKeys = all; armor = true; };
   "barp-hash-guest.age" = { publicKeys = all; armor = true; };
+  "kanidm-oauth-barp.age" = { publicKeys = all; armor = true; };
 }
 

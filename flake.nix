@@ -57,7 +57,6 @@
     };
     barp = {
       url = "github:pgattic/barp";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
     scripguessr = {
       url = "github:pgattic/scripguessr";

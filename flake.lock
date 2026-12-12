@@ -61,16 +61,14 @@
     "barp": {
       "inputs": {
         "crane": "crane",
-        "nixpkgs": [
-          "nixpkgs"
-        ]
+        "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1796093242,
-        "narHash": "sha256-OTrwjhE3q+2B/bqsCaRdZKS2jmXWtcB9y+Y6Eq9eJxg=",
+        "lastModified": 1797099437,
+        "narHash": "sha256-qAYJRO1OzjESZMH2jP+3QUdHvjsbWVhjexA04LddGZA=",
         "owner": "pgattic",
         "repo": "barp",
-        "rev": "8f80e2dc06b53aa3fa67cccf9996b46f793b68bf",
+        "rev": "b2a49a68693b2db5273e14a3c3ee167cfc13d100",
         "type": "github"
       },
       "original": {
@@ -498,6 +496,19 @@
     },
     "nixpkgs_3": {
       "locked": {
+        "lastModified": 1796840808,
+        "narHash": "sha256-/BtPGTioJrhfoKmAmXocXl74Wx/yhWGm0HCiJ/Fvmmk=",
+        "rev": "a349d4b3ce421fa2a68b233bf13609665ebf0884",
+        "type": "tarball",
+        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1139489.a349d4b3ce42/nixexprs.tar.zst"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst"
+      }
+    },
+    "nixpkgs_4": {
+      "locked": {
         "lastModified": 1794890597,
         "narHash": "sha256-vJoAj1xon3Mhfc8FZ5uBrPyZee9Eqa05gG/taXv6iZ8=",
         "rev": "04906337b6d53e8bb0eaf0470ae9f070a4d4eb55",
@@ -584,7 +595,7 @@
         "nix-wrapper-modules": "nix-wrapper-modules",
         "nixos-apple-silicon": "nixos-apple-silicon",
         "nixos-hardware": "nixos-hardware",
-        "nixpkgs": "nixpkgs_3",
+        "nixpkgs": "nixpkgs_4",
         "nixpkgs-kopuz": "nixpkgs-kopuz",
         "scripguessr": "scripguessr",
         "stylix": "stylix",
