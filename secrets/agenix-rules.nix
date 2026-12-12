@@ -27,5 +27,7 @@ in {
   "barp-hash-pgattic.age" = { publicKeys = all; armor = true; };
   "barp-hash-guest.age" = { publicKeys = all; armor = true; };
   "kanidm-oauth-barp.age" = { publicKeys = all; armor = true; };
+  "ntfy-env.age" = { publicKeys = all; armor = true; };
+  "ntfy-alerts-token.age" = { publicKeys = all; armor = true; };
 }
 

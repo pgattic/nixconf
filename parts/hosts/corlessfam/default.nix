@@ -5,6 +5,7 @@
       inputs.self.nixosModules.new-default
       inputs.self.nixosModules.agenix
       inputs.self.nixosModules.backup
+      inputs.self.nixosModules.alerts
       inputs.self.nixosModules.dynamic-dns
       inputs.self.nixosModules.nginx
       # inputs.self.nixosModules.luanti-server
