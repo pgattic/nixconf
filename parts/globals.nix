@@ -49,7 +49,6 @@
         media = "/tank/media";
         appdata = "/tank/appdata";
         store = "/tank/store";
-        secrets = "/tank/secrets";
       };
     };
     keys = {

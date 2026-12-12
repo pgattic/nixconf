@@ -20,7 +20,7 @@
   #   restic-b2 restore latest --target /tmp/restore --include /tank/store/pgattic/.zfs/snapshot/restic/<path>
   flake.nixosModules.backup = { config, lib, ... }: let
     bucket = "corlessfam-backup";
-    datasets = [ "tank/store" "tank/secrets" "tank/appdata" ];
+    datasets = [ "tank/store" "tank/appdata" ]; # (secrets live in agenix, in the repo)
     snap = "restic"; # name of the temporary snapshot restic reads from
     zfs = "${config.boot.zfs.package}/bin/zfs";
     secretsDir = ../../../secrets;
