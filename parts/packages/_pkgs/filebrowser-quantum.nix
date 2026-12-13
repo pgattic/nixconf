@@ -21,6 +21,11 @@ let
     patches = [
       # Open Collabora in dark mode when FileBrowser is dark; not upstream yet
       ./patches/filebrowser-collabora-dark-theme.patch
+      # No previous/next file arrows over the office editors; not upstream yet
+      ./patches/filebrowser-no-nav-in-office-editors.patch
+      # Option to open office files in the viewer first (Edit opens the editor); not upstream
+      # yet. Made on top of the two patches above (they touch the same lines).
+      ./patches/filebrowser-office-viewer-first.patch
     ];
   };
 

@@ -1,0 +1,1138 @@
+diff --git a/backend/internal/database/users/users.go b/backend/internal/database/users/users.go
+index 51b472a01..b69e63648 100644
+--- a/backend/internal/database/users/users.go
++++ b/backend/internal/database/users/users.go
+@@ -342,6 +342,7 @@ type NonAdminEditable struct {
+ 	DeleteAfterArchive         bool                 `json:"deleteAfterArchive"`         // delete source files after successful creation/extraction of archives
+ 	PreferEditorForMarkdown    bool                 `json:"preferEditorForMarkdown"`    // prefer editor first for markdown files instead of the Markdown Viewer
+ 	PreferEditorForHtml        bool                 `json:"preferEditorForHtml"`        // prefer editor first for HTML files instead of the HTML viewer
++	PreferViewerForOffice      bool                 `json:"preferViewerForOffice"`      // open office files in the viewer first instead of the office editor
+ 	PromptRightCloseButton     bool                 `json:"promptRightCloseButton"`     // show the prompts close button on the right
+ 	ShowFirstLogin             bool                 `json:"showFirstLogin"`
+ 	PasskeyCredentials         []WebAuthnCredential `json:"passkeyCredentials,omitempty"`
+diff --git a/backend/pkg/settings/apply_user_defaults_test.go b/backend/pkg/settings/apply_user_defaults_test.go
+index 8047a744c..abfaa7f41 100644
+--- a/backend/pkg/settings/apply_user_defaults_test.go
++++ b/backend/pkg/settings/apply_user_defaults_test.go
+@@ -58,6 +58,7 @@ func TestApplyUserDefaults_copiesUserDefaultsOntoUser(t *testing.T) {
+ 				DisableOnlyOfficeExt:    ".x",
+ 				PreferEditorForMarkdown: true,
+ 				PreferEditorForHtml:     true,
++				PreferViewerForOffice:   true,
+ 				DebugOffice:             true,
+ 			},
+ 			Search: UserDefaultsSearch{
+@@ -136,6 +137,7 @@ func TestApplyUserDefaults_copiesUserDefaultsOntoUser(t *testing.T) {
+ 				DeleteAfterArchive:         false,
+ 				PreferEditorForMarkdown:    true,
+ 				PreferEditorForHtml:        true,
++				PreferViewerForOffice:      true,
+ 				ShowToolsInSidebar:         true,
+ 				FileLoading: users.FileLoading{
+ 					MaxConcurrent:     3,
+diff --git a/backend/pkg/settings/config.go b/backend/pkg/settings/config.go
+index 6e7a25ef7..372a52713 100644
+--- a/backend/pkg/settings/config.go
++++ b/backend/pkg/settings/config.go
+@@ -1050,6 +1050,7 @@ func SetDefaults(generate bool) Settings {
+ 				DisableOnlyOfficeExt:    ".md .txt .pdf .html .xml",
+ 				PreferEditorForMarkdown: false,
+ 				PreferEditorForHtml:     false,
++				PreferViewerForOffice:   false,
+ 				DebugOffice:             false,
+ 			},
+ 			Search: UserDefaultsSearch{
+diff --git a/backend/pkg/settings/enforcement_structs.go b/backend/pkg/settings/enforcement_structs.go
+index 28367c5ba..4cf802153 100644
+--- a/backend/pkg/settings/enforcement_structs.go
++++ b/backend/pkg/settings/enforcement_structs.go
+@@ -57,6 +57,7 @@ type UserDefaultsFileViewerEnforcement struct {
+ 	DisableOnlyOfficeExt    bool `json:"disableOnlyOfficeExt,omitempty"`
+ 	PreferEditorForMarkdown bool `json:"preferEditorForMarkdown,omitempty"`
+ 	PreferEditorForHtml     bool `json:"preferEditorForHtml,omitempty"`
++	PreferViewerForOffice   bool `json:"preferViewerForOffice,omitempty"`
+ 	DebugOffice             bool `json:"debugOffice,omitempty"`
+ }
+ 
+diff --git a/backend/pkg/settings/structs.go b/backend/pkg/settings/structs.go
+index c50edfaec..18fd41f49 100644
+--- a/backend/pkg/settings/structs.go
++++ b/backend/pkg/settings/structs.go
+@@ -494,6 +494,7 @@ type UserDefaultsFileViewer struct {
+ 	DisableOnlyOfficeExt    string `json:"disableOnlyOfficeExt"`    // list of file extensions to disable onlyoffice editor for
+ 	PreferEditorForMarkdown bool   `json:"preferEditorForMarkdown"` // prefer editor first for markdown files instead of the Markdown Viewer
+ 	PreferEditorForHtml     bool   `json:"preferEditorForHtml"`     // prefer editor first for HTML files instead of the HTML viewer
++	PreferViewerForOffice   bool   `json:"preferViewerForOffice"`   // open office files in the viewer first instead of the office editor
+ 	DebugOffice             bool   `json:"debugOffice"`             // debug onlyoffice editor
+ }
+ 
+diff --git a/backend/pkg/settings/user_enforcement_fields.go b/backend/pkg/settings/user_enforcement_fields.go
+index 34ff3490f..58398aa0c 100644
+--- a/backend/pkg/settings/user_enforcement_fields.go
++++ b/backend/pkg/settings/user_enforcement_fields.go
+@@ -33,6 +33,7 @@ var userJSONFieldEnforcementPaths = map[string]string{
+ 	"disableSearchOptions":       "search.disableOptions",
+ 	"preferEditorForMarkdown":    "fileViewer.preferEditorForMarkdown",
+ 	"preferEditorForHtml":        "fileViewer.preferEditorForHtml",
++	"preferViewerForOffice":      "fileViewer.preferViewerForOffice",
+ 	"debugOffice":                "fileViewer.debugOffice",
+ 	"disableViewingExt":          "fileViewer.disableViewingExt",
+ 	"disableOnlyOfficeExt":       "fileViewer.disableOnlyOfficeExt",
+diff --git a/backend/pkg/settings/user_profile_projection.go b/backend/pkg/settings/user_profile_projection.go
+index d4d853192..64cd0f8d1 100644
+--- a/backend/pkg/settings/user_profile_projection.go
++++ b/backend/pkg/settings/user_profile_projection.go
+@@ -56,6 +56,7 @@ func ProfileFromUser(u *users.User) UserProfile {
+ 			DisableOnlyOfficeExt:    u.DisableOnlyOfficeExt,
+ 			PreferEditorForMarkdown: u.PreferEditorForMarkdown,
+ 			PreferEditorForHtml:     u.PreferEditorForHtml,
++			PreferViewerForOffice:   u.PreferViewerForOffice,
+ 			DebugOffice:             u.DebugOffice,
+ 		},
+ 		Search: UserDefaultsSearch{
+@@ -145,6 +146,7 @@ func ExpandProfileIntoUser(u *users.User, p UserProfile) {
+ 	u.DisableOfficePreviewExt = p.FileViewer.DisableOnlyOfficeExt
+ 	u.PreferEditorForMarkdown = p.FileViewer.PreferEditorForMarkdown
+ 	u.PreferEditorForHtml = p.FileViewer.PreferEditorForHtml
++	u.PreferViewerForOffice = p.FileViewer.PreferViewerForOffice
+ 	u.DebugOffice = p.FileViewer.DebugOffice
+ 
+ 	u.DisableSearchOptions = p.Search.DisableOptions
+diff --git a/backend/swagger/docs/docs.go b/backend/swagger/docs/docs.go
+index e2b637067..62fe6ba93 100644
+--- a/backend/swagger/docs/docs.go
++++ b/backend/swagger/docs/docs.go
+@@ -7448,6 +7448,10 @@ const docTemplate = `{
+                     "description": "prefer editor first for HTML files instead of the HTML viewer",
+                     "type": "boolean"
+                 },
++                "preferViewerForOffice": {
++                    "description": "open office files in the viewer first instead of the office editor",
++                    "type": "boolean"
++                },
+                 "preferEditorForMarkdown": {
+                     "description": "prefer editor first for markdown files instead of the Markdown Viewer",
+                     "type": "boolean"
+@@ -8341,6 +8345,10 @@ const docTemplate = `{
+                     "description": "prefer editor first for HTML files instead of the HTML viewer",
+                     "type": "boolean"
+                 },
++                "preferViewerForOffice": {
++                    "description": "open office files in the viewer first instead of the office editor",
++                    "type": "boolean"
++                },
+                 "preferEditorForMarkdown": {
+                     "description": "prefer editor first for markdown files instead of the Markdown Viewer",
+                     "type": "boolean"
+diff --git a/backend/swagger/docs/swagger.json b/backend/swagger/docs/swagger.json
+index f55bcedb2..15bba557f 100644
+--- a/backend/swagger/docs/swagger.json
++++ b/backend/swagger/docs/swagger.json
+@@ -7437,6 +7437,10 @@
+                     "description": "prefer editor first for HTML files instead of the HTML viewer",
+                     "type": "boolean"
+                 },
++                "preferViewerForOffice": {
++                    "description": "open office files in the viewer first instead of the office editor",
++                    "type": "boolean"
++                },
+                 "preferEditorForMarkdown": {
+                     "description": "prefer editor first for markdown files instead of the Markdown Viewer",
+                     "type": "boolean"
+@@ -8330,6 +8334,10 @@
+                     "description": "prefer editor first for HTML files instead of the HTML viewer",
+                     "type": "boolean"
+                 },
++                "preferViewerForOffice": {
++                    "description": "open office files in the viewer first instead of the office editor",
++                    "type": "boolean"
++                },
+                 "preferEditorForMarkdown": {
+                     "description": "prefer editor first for markdown files instead of the Markdown Viewer",
+                     "type": "boolean"
+diff --git a/backend/swagger/docs/swagger.yaml b/backend/swagger/docs/swagger.yaml
+index b8b4a81c0..57db1a79f 100644
+--- a/backend/swagger/docs/swagger.yaml
++++ b/backend/swagger/docs/swagger.yaml
+@@ -1352,6 +1352,9 @@ definitions:
+       preferEditorForHtml:
+         description: prefer editor first for HTML files instead of the HTML viewer
+         type: boolean
++      preferViewerForOffice:
++        description: open office files in the viewer first instead of the office editor
++        type: boolean
+       preferEditorForMarkdown:
+         description: prefer editor first for markdown files instead of the Markdown
+           Viewer
+@@ -1981,6 +1984,9 @@ definitions:
+       preferEditorForHtml:
+         description: prefer editor first for HTML files instead of the HTML viewer
+         type: boolean
++      preferViewerForOffice:
++        description: open office files in the viewer first instead of the office editor
++        type: boolean
+       preferEditorForMarkdown:
+         description: prefer editor first for markdown files instead of the Markdown
+           Viewer
+diff --git a/frontend/public/config.generated.yaml b/frontend/public/config.generated.yaml
+index 22f525468..44ff95fc8 100644
+--- a/frontend/public/config.generated.yaml
++++ b/frontend/public/config.generated.yaml
+@@ -213,6 +213,7 @@ userDefaults:                             # optional signup/CLI defaults; per-us
+     disableOnlyOfficeExt: ".md .txt .pdf .html .xml" # list of file extensions to disable onlyoffice editor for
+     preferEditorForMarkdown: false        # prefer editor first for markdown files instead of the Markdown Viewer
+     preferEditorForHtml: false            # prefer editor first for HTML files instead of the HTML viewer
++    preferViewerForOffice: false          # open office files in the viewer first instead of the office editor
+     debugOffice: false                    # debug onlyoffice editor
+   search:
+     disableOptions: false                 # disable the search options in the search bar
+diff --git a/frontend/src/components/ContextMenu.vue b/frontend/src/components/ContextMenu.vue
+index 141ade5d4..4a09df921 100644
+--- a/frontend/src/components/ContextMenu.vue
++++ b/frontend/src/components/ContextMenu.vue
+@@ -121,6 +121,7 @@ import type { FileListItem, ReqObject } from "@/store/types.ts";
+ import { hideInteractiveTooltip, showHoverTooltip } from "@/utils/tooltipHelp.js";
+ import { buildWebDavUrl, goToItem, getParentDir, removeLastDir } from "@/utils/url.js";
+ import { globalVars } from "@/utils/constants.ts";
++import { isEmbeddedEditorView } from "@/utils/fileNavigation.ts";
+ import { copyToClipboard } from "@/utils/clipboard.js";
+ import downloadFiles from "@/utils/download.js";
+ import { canNativeShare, nativeShareFile } from "@/utils/nativeShare.js";
+@@ -463,7 +464,15 @@ const showEditButton = computed(() => {
+   if (getters.isSplitViewActive() || getters.currentView() === "editor") return false;
+   const allowEdit =
+     permissions.value.modify || (getters.isShare() && state.shareInfo?.allowModify);
+-  return isRichTextPreviewMimeType(state.req.type) && !!allowEdit;
++  if (!allowEdit) return false;
++  if (isRichTextPreviewMimeType(state.req.type)) return true;
++  // Office files opened in the built-in viewer first (preferViewerForOffice):
++  // Edit switches to the office editor, "#edit" bypassing the preference.
++  return (
++    isPreview.value &&
++    !isEmbeddedEditorView(getters.currentView()) &&
++    getters.hasOfficeEditor(state.req)
++  );
+ });
+ 
+ const showPreviewButton = computed(() => {
+diff --git a/frontend/src/components/prompts/UserEdit.vue b/frontend/src/components/prompts/UserEdit.vue
+index f1ed65d99..cb4946a0e 100644
+--- a/frontend/src/components/prompts/UserEdit.vue
++++ b/frontend/src/components/prompts/UserEdit.vue
+@@ -281,6 +281,7 @@ const PROFILE_SNAPSHOT_FIELDS = [
+   "deleteWithoutConfirming",
+   "preferEditorForMarkdown",
+   "preferEditorForHtml",
++  "preferViewerForOffice",
+   "disablePreviewExt",
+   "disableViewingExt",
+   "disableOnlyOfficeExt",
+diff --git a/frontend/src/components/settings/UserProfilePreferences.vue b/frontend/src/components/settings/UserProfilePreferences.vue
+index 887bf5880..26e9feec0 100644
+--- a/frontend/src/components/settings/UserProfilePreferences.vue
++++ b/frontend/src/components/settings/UserProfilePreferences.vue
+@@ -523,6 +523,13 @@
+           :name="$t('profileSettings.preferEditor', { filetype: viewer.filetype })"
+           :description="$t('profileSettings.preferEditorDescription', { filetype: viewer.filetype })"
+         />
++        <ProfilePreferenceToggle
++          v-if="onlyOfficeAvailable"
++          field="preferViewerForOffice"
++          section="fileViewer"
++          :name="$t('profileSettings.preferViewerForOffice')"
++          :description="$t('profileSettings.preferViewerForOfficeDescription')"
++        />
+       </div>
+       <template v-if="showExtensionInputs">
+         <ProfileEnforceableField :enforceable="enforceable">
+@@ -891,8 +898,10 @@ export default {
+     halloweenActive() {
+       return getters.eventTheme() === "halloween";
+     },
++    // An office editor is configured: OnlyOffice or Collabora (for Collabora the
++    // backend sends an empty onlyOfficeUrl and sets officeProduct instead).
+     onlyOfficeAvailable() {
+-      return globalVars.onlyOfficeUrl !== "";
++      return !!globalVars.officeProduct;
+     },
+     availableThemes() {
+       return globalVars.userSelectableThemes || {};
+diff --git a/frontend/src/i18n/locales/ar.json b/frontend/src/i18n/locales/ar.json
+index 2ee098490..1ce5d3c73 100644
+--- a/frontend/src/i18n/locales/ar.json
++++ b/frontend/src/i18n/locales/ar.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "الترتيب حسب وقت الإنشاء",
+     "creationTime": "وقت الإنشاء",
+     "noPreview": "المعاينة غير متوفرة لهذا الملف.",
++    "emptyDocument": "هذا المستند فارغ.",
+     "mobilePdfPreviewHint": "لا يمكن لمتصفحك عرض ملف PDF هذا داخل معاينة التطبيق.",
+     "noDownloadAccess": "التنزيل غير متاح.",
+     "newFile": "ملف جديد{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "قائمة بامتدادات الملفات مفصولة بمسافات. الامتدادات المدخلة في هذا الحقل سيتم إخفاؤها من جميع واجهات المستخدم (بصريًا، مثل القائمة أو شجرة الملفات) — تظل قابلة للوصول.",
+     "preferEditor": "تفضيل المحرر أولاً لملفات {filetype}",
+     "preferEditorDescription": "عند التفعيل، تُفتح ملفات {filetype} في المحرر أولاً بدلاً من عارض {filetype}.",
++    "preferViewerForOffice": "تفضيل العارض لملفات المكتب",
++    "preferViewerForOfficeDescription": "عند التفعيل، تُفتح ملفات المكتب في العارض أولاً بدلاً من محرر المكتب. يفتح \"تحرير\" من قائمة الملف المحرر.",
+     "deleteAfterArchive": "حذف الملفات المصدر بعد إنشاء/استخراج الأرشيفات",
+     "deleteAfterArchiveDescription": "عند التمكين، سيتم حذف الملفات المصدر بعد إنشاء/استخراج الأرشيفات بنجاح",
+     "defaultViewMode": "وضع العرض الافتراضي",
+diff --git a/frontend/src/i18n/locales/bg.json b/frontend/src/i18n/locales/bg.json
+index 7af47d00e..5d41da052 100644
+--- a/frontend/src/i18n/locales/bg.json
++++ b/frontend/src/i18n/locales/bg.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "Сортиране по време на създаване",
+     "creationTime": "Време на създаване",
+     "noPreview": "Преглед не е наличен за този файл.",
++    "emptyDocument": "Този документ е празен.",
+     "mobilePdfPreviewHint": "Вашият браузър не може да покаже този PDF файл в прегледа на приложението.",
+     "noDownloadAccess": "Изтегляне не е налично.",
+     "newFile": "Нов файл{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "Списък на файлови разширения, разделени с интервали. Разширенията в това поле ще бъдат скрити от целия потребителски интерфейс (визуално, като в списъка или FileTree) -- Файловете все още са достъпни.",
+     "preferEditor": "Предпочитай редактора за файлове {filetype}",
+     "preferEditorDescription": "Когато е включено, файловете {filetype} се отварят първо в редактора вместо в програмата за преглед на {filetype}.",
++    "preferViewerForOffice": "Предпочитай прегледа за офис файлове",
++    "preferViewerForOfficeDescription": "Когато е включено, офис файловете се отварят първо в прегледа вместо в офис редактора. \"Редактиране\" от менюто на файла отваря редактора.",
+     "deleteAfterArchive": "Изтриване на изходните файлове след създаване/извличане на архиви",
+     "deleteAfterArchiveDescription": "Когато е включено, ще изтрие изходните файлове след успешно създаване/извличане на архиви.",
+     "defaultViewMode": "Режим на изглед по подразбиране",
+diff --git a/frontend/src/i18n/locales/cz.json b/frontend/src/i18n/locales/cz.json
+index 9b6bedec1..cffb2a108 100644
+--- a/frontend/src/i18n/locales/cz.json
++++ b/frontend/src/i18n/locales/cz.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "Řadit podle času vytvoření",
+     "creationTime": "Čas vytvoření",
+     "noPreview": "Náhled pro tento soubor není dostupný.",
++    "emptyDocument": "Tento dokument je prázdný.",
+     "mobilePdfPreviewHint": "Váš prohlížeč nedokáže zobrazit tento soubor PDF v náhledu aplikace.",
+     "noDownloadAccess": "Stahování není k dispozici.",
+     "newFile": "Nový soubor{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "Seznam přípon souborů oddělených mezerami. Přípony zadané v tomto poli budou skryty ve všech částech UI (vizuálně, např. v seznamu nebo stromu souborů) — stále jsou přístupné.",
+     "preferEditor": "Upřednostnit editor pro soubory {filetype}",
+     "preferEditorDescription": "Je-li zapnuto, soubory {filetype} se nejprve otevřou v editoru místo v prohlížeči {filetype}.",
++    "preferViewerForOffice": "Upřednostnit prohlížeč pro kancelářské soubory",
++    "preferViewerForOfficeDescription": "Pokud je zapnuto, kancelářské soubory se nejprve otevřou v prohlížeči místo v kancelářském editoru. \"Upravit\" v nabídce souboru otevře editor.",
+     "deleteAfterArchive": "Smazat zdrojové soubory po vytvoření nebo rozbalení archivu",
+     "deleteAfterArchiveDescription": "Pokud je povoleno, zdrojové soubory se po úspěšném vytvoření nebo rozbalení archivu smažou.",
+     "defaultViewMode": "Výchozí režim zobrazení",
+diff --git a/frontend/src/i18n/locales/de.json b/frontend/src/i18n/locales/de.json
+index 2cddb5958..3df9f0209 100644
+--- a/frontend/src/i18n/locales/de.json
++++ b/frontend/src/i18n/locales/de.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "Nach Erstellungszeit sortieren",
+     "creationTime": "Erstellungszeit",
+     "noPreview": "Für diese Datei ist keine Vorschau verfügbar.",
++    "emptyDocument": "Dieses Dokument ist leer.",
+     "mobilePdfPreviewHint": "Ihr Browser kann diese PDF-Datei in der App-Vorschau nicht anzeigen.",
+     "noDownloadAccess": "Der Download ist nicht verfügbar.",
+     "newFile": "Neue Datei{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "Eine durch Leerzeichen getrennte Liste von Dateierweiterungen. Erweiterungen, die in dieses Feld eingegeben werden, werden in der gesamten Benutzeroberfläche ausgeblendet (visuell, z.B. in der Liste oder im Dateibaum) – sie bleiben jedoch zugänglich.",
+     "preferEditor": "Editor für {filetype}-Dateien bevorzugen",
+     "preferEditorDescription": "Wenn aktiviert, werden {filetype}-Dateien zuerst im Editor statt in der {filetype}-Vorschau geöffnet.",
++    "preferViewerForOffice": "Vorschau für Office-Dateien bevorzugen",
++    "preferViewerForOfficeDescription": "Wenn aktiviert, werden Office-Dateien zuerst in der Vorschau statt im Office-Editor geöffnet. \"bearbeiten\" im Menü der Datei öffnet den Editor.",
+     "deleteAfterArchive": "Quelldateien nach Erstellung/Extraktion von Archiven löschen",
+     "deleteAfterArchiveDescription": "Wenn aktiviert, werden die Quelldateien nach erfolgreicher Erstellung/Extraktion von Archiven gelöscht",
+     "defaultViewMode": "Standard-Anzeigemodus",
+diff --git a/frontend/src/i18n/locales/el.json b/frontend/src/i18n/locales/el.json
+index a869c5c90..e45974122 100644
+--- a/frontend/src/i18n/locales/el.json
++++ b/frontend/src/i18n/locales/el.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "Ταξινόμηση κατά χρόνο δημιουργίας",
+     "creationTime": "Χρόνος δημιουργίας",
+     "noPreview": "Η προεπισκόπηση δεν είναι διαθέσιμη για αυτό το αρχείο.",
++    "emptyDocument": "Αυτό το έγγραφο είναι κενό.",
+     "mobilePdfPreviewHint": "Ο περιηγητής σας δεν μπορεί να εμφανίσει αυτό το αρχείο PDF στην προεπισκόπηση της εφαρμογής.",
+     "noDownloadAccess": "Η λήψη δεν είναι διαθέσιμη.",
+     "newFile": "Νέο αρχείο{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "Λίστα επεκτάσεων αρχείων διαχωρισμένων με κενά. Οι επεκτάσεις που εισάγονται σε αυτό το πεδίο θα αποκρύπτονται από όλο το UI (οπτικά, όπως στη λίστα ή στο δέντρο αρχείων) — Παραμένουν προσβάσιμες.",
+     "preferEditor": "Προτίμηση επεξεργαστή για αρχεία {filetype}",
+     "preferEditorDescription": "Όταν είναι ενεργό, τα αρχεία {filetype} ανοίγουν πρώτα στον επεξεργαστή αντί για την προβολή {filetype}.",
++    "preferViewerForOffice": "Προτίμηση προβολής για αρχεία γραφείου",
++    "preferViewerForOfficeDescription": "Όταν είναι ενεργό, τα αρχεία γραφείου ανοίγουν πρώτα στην προβολή αντί για τον επεξεργαστή γραφείου. Η \"Επεξεργασία\" από το μενού του αρχείου ανοίγει τον επεξεργαστή.",
+     "deleteAfterArchive": "Διαγραφή αρχείων προέλευσης μετά τη δημιουργία/εξαγωγή αρχείων",
+     "deleteAfterArchiveDescription": "Όταν ενεργοποιηθεί, θα διαγραφούν τα αρχεία προέλευσης μετά την επιτυχή δημιουργία/εξαγωγή αρχείων",
+     "defaultViewMode": "Προεπιλεγμένη λειτουργία προβολής",
+diff --git a/frontend/src/i18n/locales/en.json b/frontend/src/i18n/locales/en.json
+index e26458807..bde715350 100644
+--- a/frontend/src/i18n/locales/en.json
++++ b/frontend/src/i18n/locales/en.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "Sort by creation time",
+     "creationTime": "Creation time",
+     "noPreview": "Preview is not available for this file.",
++    "emptyDocument": "This document is empty.",
+     "mobilePdfPreviewHint": "Your browser cannot display this PDF inside the app preview.",
+     "noDownloadAccess": "Download is not available.",
+     "newFile": "New file{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "A space-separated list of file extensions. Extensions in this field will be hidden from all the UI (visually, like the listing or FileTree) -- The files still accessible.",
+     "preferEditor": "Prefer editor first for {filetype} files",
+     "preferEditorDescription": "When enabled, open {filetype} files in the editor first instead of the {filetype} viewer.",
++    "preferViewerForOffice": "Prefer viewer first for office files",
++    "preferViewerForOfficeDescription": "When enabled, open office files in the viewer first instead of the office editor. \"Edit\" in the file's menu opens the editor.",
+     "deleteAfterArchive": "Delete source files after creation/extraction of archives",
+     "deleteAfterArchiveDescription": "When enabled, will delete the source files after successful creation/extraction of archives",
+     "defaultViewMode": "Default view mode",
+diff --git a/frontend/src/i18n/locales/es.json b/frontend/src/i18n/locales/es.json
+index 72552e98d..6934542c7 100644
+--- a/frontend/src/i18n/locales/es.json
++++ b/frontend/src/i18n/locales/es.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "Ordenar por fecha de creación",
+     "creationTime": "Fecha de creación",
+     "noPreview": "Vista previa no disponible",
++    "emptyDocument": "Este documento está vacío.",
+     "mobilePdfPreviewHint": "Tu navegador no puede mostrar este PDF en la vista previa de la aplicación.",
+     "noDownloadAccess": "La descarga no está disponible",
+     "newFile": "Nuevo archivo{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "Una lista de extensiones de archivo separadas por espacios. Las extensiones que agregues aquí se ocultarán de toda la interfaz (visualmente, como en la lista o en la navegación de árbol). Los archivos siguen siendo accesibles.",
+     "preferEditor": "Preferir el editor para archivos {filetype}",
+     "preferEditorDescription": "Cuando está activado, los archivos {filetype} se abren primero en el editor en lugar del visor de {filetype}.",
++    "preferViewerForOffice": "Preferir el visor para archivos de oficina",
++    "preferViewerForOfficeDescription": "Si está activado, los archivos de oficina se abren primero en el visor en lugar del editor de oficina. \"Editar\" en el menú del archivo abre el editor.",
+     "deleteAfterArchive": "Eliminar archivos originales después de la creación/extracción de archivos",
+     "deleteAfterArchiveDescription": "Cuando está activado, eliminará los archivos originales después de la creación o extracción de archivos",
+     "defaultViewMode": "Modo de visualización predeterminado",
+diff --git a/frontend/src/i18n/locales/eu.json b/frontend/src/i18n/locales/eu.json
+index 26d4271eb..ec22bc749 100644
+--- a/frontend/src/i18n/locales/eu.json
++++ b/frontend/src/i18n/locales/eu.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "Ordenatu sortze-dataren arabera",
+     "creationTime": "Sortze-data",
+     "noPreview": "Fitxategi honek ez du aurrebistarik.",
++    "emptyDocument": "Dokumentu hau hutsik dago.",
+     "mobilePdfPreviewHint": "Zure nabigatzaileak ezin du PDF hau aplikazioaren aurrebistan erakutsi.",
+     "noDownloadAccess": "Deskarga ez dago erabilgarri.",
+     "newFile": "Fitxategi berria{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "Zuriunez bereizitako fitxategi-luzapenen zerrenda. Eremu honetako luzapenak interfaze osotik ezkutatuko dira (bisualki, adib. zerrendan edo FileTree-n); fitxategiak eskuragarri egongo dira oraindik.",
+     "preferEditor": "Hobetsi editorea {filetype} fitxategientzat",
+     "preferEditorDescription": "Gaituta dagoenean, {filetype} fitxategiak editorean irekiko dira lehenago, {filetype} ikustailearen ordez.",
++    "preferViewerForOffice": "Hobetsi ikustailea bulegoko fitxategientzat",
++    "preferViewerForOfficeDescription": "Gaituta badago, bulegoko fitxategiak ikustailean irekitzen dira lehenik, bulegoko editorearen ordez. Fitxategiaren menuko \"Editatu\" aukerak editorea irekitzen du.",
+     "deleteAfterArchive": "Ezabatu jatorrizko fitxategiak artxiboak sortu/erauzi ondoren",
+     "deleteAfterArchiveDescription": "Gaituta dagoenean, jatorrizko fitxategiak ezabatuko dira artxiboak ondo sortu/erauzi ondoren",
+     "defaultViewMode": "Ikuspegi lehenetsia",
+diff --git a/frontend/src/i18n/locales/fi.json b/frontend/src/i18n/locales/fi.json
+index 2f03dedfd..17a2fa763 100644
+--- a/frontend/src/i18n/locales/fi.json
++++ b/frontend/src/i18n/locales/fi.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "Järjestä luontiajan mukaan",
+     "creationTime": "Luontiaika",
+     "noPreview": "Tälle tiedostolle ei ole esikatselua.",
++    "emptyDocument": "Tämä asiakirja on tyhjä.",
+     "mobilePdfPreviewHint": "Selaimesi ei voi näyttää tätä PDF-tiedostoa sovelluksen esikatselussa.",
+     "noDownloadAccess": "Lataaminen ei ole käytettävissä.",
+     "newFile": "Uusi tiedosto{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "Kirjoita tiedostopäätteet välilyönneillä erotettuina. Näillä päätteillä olevat tiedostot piilotetaan käyttöliittymästä, kuten tiedostoluettelosta ja kansiopuusta. Tiedostoihin pääsee silti käsiksi.",
+     "preferEditor": "Suosi muokkainta {filetype}-tiedostoille",
+     "preferEditorDescription": "Kun asetus on käytössä, {filetype}-tiedostot avataan ensin muokkaimessa katselunäkymän sijaan.",
++    "preferViewerForOffice": "Suosi katselinta toimistotiedostoille",
++    "preferViewerForOfficeDescription": "Kun käytössä, toimistotiedostot avataan ensin katselimessa toimistomuokkaimen sijaan. Tiedoston valikon \"Muokkaa\" avaa muokkaimen.",
+     "deleteAfterArchive": "Poista alkuperäiset tiedostot pakkaamisen tai purkamisen jälkeen",
+     "deleteAfterArchiveDescription": "Poista alkuperäiset tiedostot ja kansiot onnistuneen pakkaamisen jälkeen. Purkamisen jälkeen poistetaan pakattu tiedosto.",
+     "defaultViewMode": "Oletusnäkymä",
+diff --git a/frontend/src/i18n/locales/fr.json b/frontend/src/i18n/locales/fr.json
+index d14fa22d0..ea3fb4326 100644
+--- a/frontend/src/i18n/locales/fr.json
++++ b/frontend/src/i18n/locales/fr.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "Trier par date de création",
+     "creationTime": "Date de création",
+     "noPreview": "L'aperçu n'est pas disponible pour ce fichier.",
++    "emptyDocument": "Ce document est vide.",
+     "mobilePdfPreviewHint": "Votre navigateur ne peut pas afficher ce fichier PDF dans l'aperçu de l'application.",
+     "noDownloadAccess": "Le téléchargement n'est pas disponible.",
+     "newFile": "Nouveau fichier{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "Une liste d'extensions de fichiers séparées par des espaces. Les extensions saisies dans ce champ seront masquées dans toute l'interface (visuellement, comme dans la liste ou l'arborescence) -- les fichiers restent accessibles.",
+     "preferEditor": "Préférer l’éditeur pour les fichiers {filetype}",
+     "preferEditorDescription": "Lorsque cette option est activée, les fichiers {filetype} s’ouvrent d’abord dans l’éditeur au lieu de la visionneuse {filetype}.",
++    "preferViewerForOffice": "Préférer la visionneuse pour les fichiers bureautiques",
++    "preferViewerForOfficeDescription": "Si activé, les fichiers bureautiques s’ouvrent d’abord dans la visionneuse plutôt que dans l’éditeur bureautique. \"Modifier\" dans le menu du fichier ouvre l’éditeur.",
+     "deleteAfterArchive": "Supprimer les fichiers source après la création/extraction d'archives",
+     "deleteAfterArchiveDescription": "Lorsque activé, supprimera les fichiers source après la création/extraction réussie d'archives",
+     "defaultViewMode": "Mode d'affichage par défaut",
+diff --git a/frontend/src/i18n/locales/he.json b/frontend/src/i18n/locales/he.json
+index 474acb5a1..6f1e873bd 100644
+--- a/frontend/src/i18n/locales/he.json
++++ b/frontend/src/i18n/locales/he.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "מיון לפי זמן יצירה",
+     "creationTime": "זמן יצירה",
+     "noPreview": "תצוגה מקדימה לא זמינה לקובץ זה",
++    "emptyDocument": "מסמך זה ריק.",
+     "mobilePdfPreviewHint": "הדפדפן שלך אינו יכול להציג קובץ PDF זה בתוך תצוגה מקדימה של האפליקציה.",
+     "noDownloadAccess": "ההורדה אינה זמינה.",
+     "newFile": "קובץ חדש{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "רשימה של סיומות קבצים מופרדות ברווחים. סיומות שהוזנו בשדה זה יוסתרו מכל ממשק המשתמש (חזותית, כמו ברשימה או בעץ הקבצים) — הן עדיין נגישות.",
+     "preferEditor": "העדף עורך עבור קבצי {filetype}",
+     "preferEditorDescription": "כאשר האפשרות מופעלת, קבצי {filetype} ייפתחו תחילה בעורך במקום בתצוגת {filetype}.",
++    "preferViewerForOffice": "העדף מציג עבור קבצי אופיס",
++    "preferViewerForOfficeDescription": "כאשר מופעל, קבצי אופיס נפתחים תחילה במציג במקום בעורך האופיס. \"ערוך\" בתפריט הקובץ פותח את העורך.",
+     "deleteAfterArchive": "מחק קבצי מקור לאחר יצירה/חילוץ של ארכיונים",
+     "deleteAfterArchiveDescription": "כאשר מופעל, ימחק את קבצי המקור לאחר יצירה/חילוץ מוצלחים של ארכיונים",
+     "defaultViewMode": "מצב תצוגה ברירת מחדל",
+diff --git a/frontend/src/i18n/locales/hu.json b/frontend/src/i18n/locales/hu.json
+index b7b8f42e6..f20528de6 100644
+--- a/frontend/src/i18n/locales/hu.json
++++ b/frontend/src/i18n/locales/hu.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "Rendezés létrehozási idő szerint",
+     "creationTime": "Létrehozási idő",
+     "noPreview": "Ehhez a fájlhoz nincs előnézet.",
++    "emptyDocument": "Ez a dokumentum üres.",
+     "mobilePdfPreviewHint": "A böngészője nem tudja megjeleníteni ezt a PDF-fájlt az alkalmazás előnézetében.",
+     "noDownloadAccess": "A letöltés nem elérhető.",
+     "newFile": "Új fájl{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "Szóközzel elválasztott fájlkiterjesztések listája. Az ebben a mezőben megadott kiterjesztések elrejtésre kerülnek a teljes felhasználói felületen (vizuálisan, például a listában vagy a fájlfastruktúrában) — továbbra is elérhetők maradnak.",
+     "preferEditor": "{filetype} fájlok megnyitása a szerkesztőben",
+     "preferEditorDescription": "Ha be van kapcsolva, a {filetype} fájlok először a szerkesztőben nyílnak meg a {filetype} megjelenítő helyett.",
++    "preferViewerForOffice": "Irodai fájlok megnyitása először a megjelenítőben",
++    "preferViewerForOfficeDescription": "Ha be van kapcsolva, az irodai fájlok először a megjelenítőben nyílnak meg az irodai szerkesztő helyett. A fájl menüjében a \"Szerkesztés\" megnyitja a szerkesztőt.",
+     "deleteAfterArchive": "Forrásfájlok törlése archívumok létrehozása/kibontása után",
+     "deleteAfterArchiveDescription": "Ha engedélyezve van, törli a forrásfájlokat az archívumok sikeres létrehozása/kibontása után",
+     "defaultViewMode": "Alapértelmezett megjelenítési mód",
+diff --git a/frontend/src/i18n/locales/it.json b/frontend/src/i18n/locales/it.json
+index 0fee2895f..2fb01ec1f 100644
+--- a/frontend/src/i18n/locales/it.json
++++ b/frontend/src/i18n/locales/it.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "Ordina per data di creazione",
+     "creationTime": "Data di creazione",
+     "noPreview": "Anteprima non disponibile per questo file.",
++    "emptyDocument": "Questo documento è vuoto.",
+     "mobilePdfPreviewHint": "Il tuo browser non è in grado di visualizzare questo PDF nell'anteprima dell'app.",
+     "noDownloadAccess": "Il download non è disponibile.",
+     "newFile": "Nuovo file{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "Un elenco di estensioni di file separate da spazi. Le estensioni inserite in questo campo verranno nascoste da tutta l'interfaccia utente (visivamente, come nell'elenco o nell'albero dei file) — Rimangono comunque accessibili.",
+     "preferEditor": "Preferisci l’editor per i file {filetype}",
+     "preferEditorDescription": "Quando attivato, i file {filetype} vengono aperti prima nell’editor invece che nel visualizzatore {filetype}.",
++    "preferViewerForOffice": "Preferisci il visualizzatore per i file di Office",
++    "preferViewerForOfficeDescription": "Se attivo, i file di Office si aprono prima nel visualizzatore invece che nell’editor di Office. \"Modifica\" nel menu del file apre l’editor.",
+     "deleteAfterArchive": "Elimina sorgenti dopo creazione/estrazione archivio",
+     "deleteAfterArchiveDescription": "Se abilitato, eliminerà i file sorgente dopo aver creato o estratto con successo un archivio.",
+     "defaultViewMode": "Modalità di visualizzazione predefinita",
+diff --git a/frontend/src/i18n/locales/ja.json b/frontend/src/i18n/locales/ja.json
+index 706bce0c9..4c3617386 100644
+--- a/frontend/src/i18n/locales/ja.json
++++ b/frontend/src/i18n/locales/ja.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "作成日時で並べ替え",
+     "creationTime": "作成日時",
+     "noPreview": "このファイルではプレビューは利用できません。",
++    "emptyDocument": "このドキュメントは空です。",
+     "mobilePdfPreviewHint": "お使いのブラウザでは、アプリプレビュー内でこのPDFを表示できません。",
+     "noDownloadAccess": "ダウンロードはできません。",
+     "newFile": "新規ファイル{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "スペース区切りのファイル拡張子リスト。このフィールドに入力された拡張子は、すべてのUI（リストやファイルツリーなどの視覚的な部分）から非表示になります — ただし、アクセスは可能です。",
+     "preferEditor": "{filetype}ファイルをエディタで優先的に開く",
+     "preferEditorDescription": "有効にすると、{filetype}ファイルを{filetype}ビューアではなくエディタで先に開きます。",
++    "preferViewerForOffice": "オフィスファイルをビューアで優先的に開く",
++    "preferViewerForOfficeDescription": "有効にすると、オフィスファイルはオフィスエディタではなくビューアで最初に開きます。ファイルのメニューの「編集」でエディタが開きます。",
+     "deleteAfterArchive": "アーカイブの作成/展開後にソースファイルを削除",
+     "deleteAfterArchiveDescription": "有効にすると、アーカイブの作成/展開が成功した後にソースファイルを削除します",
+     "defaultViewMode": "デフォルトの表示モード",
+diff --git a/frontend/src/i18n/locales/ko.json b/frontend/src/i18n/locales/ko.json
+index eb7e0bf82..32126b795 100644
+--- a/frontend/src/i18n/locales/ko.json
++++ b/frontend/src/i18n/locales/ko.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "생성 시간순 정렬",
+     "creationTime": "생성 시간",
+     "noPreview": "이 파일에는 미리 보기를 사용할 수 없습니다.",
++    "emptyDocument": "이 문서는 비어 있습니다.",
+     "mobilePdfPreviewHint": "사용 중인 브라우저에서는 앱 미리보기 내에서 이 PDF를 표시할 수 없습니다.",
+     "noDownloadAccess": "다운로드할 수 없습니다.",
+     "newFile": "새 파일{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "공백으로 구분된 파일 확장자 목록입니다. 이 필드에 입력된 확장자는 모든 UI(목록 또는 파일 트리와 같은 시각적 요소)에서 숨겨집니다 — 여전히 접근 가능합니다.",
+     "preferEditor": "{filetype} 파일을 편집기에서 우선 열기",
+     "preferEditorDescription": "활성화하면 {filetype} 파일을 {filetype} 뷰어 대신 편집기에서 먼저 엽니다.",
++    "preferViewerForOffice": "오피스 파일을 뷰어에서 우선 열기",
++    "preferViewerForOfficeDescription": "활성화하면 오피스 파일이 오피스 편집기 대신 뷰어에서 먼저 열립니다. 파일 메뉴의 \"편집\"을 선택하면 편집기가 열립니다.",
+     "deleteAfterArchive": "아카이브 생성/추출 후 소스 파일 삭제",
+     "deleteAfterArchiveDescription": "활성화되면 아카이브 생성/추출 성공 후 소스 파일을 삭제합니다",
+     "defaultViewMode": "기본 보기 모드",
+diff --git a/frontend/src/i18n/locales/nl-be.json b/frontend/src/i18n/locales/nl-be.json
+index c51bda2e7..6bc2c483c 100644
+--- a/frontend/src/i18n/locales/nl-be.json
++++ b/frontend/src/i18n/locales/nl-be.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "Sorteren op aanmaaktijd",
+     "creationTime": "Aanmaaktijd",
+     "noPreview": "Preview is niet beschikbaar voor dit bestand.",
++    "emptyDocument": "Dit document is leeg.",
+     "mobilePdfPreviewHint": "Je browser kan dit PDF-bestand niet weergeven in het app-voorbeeld.",
+     "noDownloadAccess": "Download is niet beschikbaar.",
+     "newFile": "Nieuw bestand{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "Een door spaties gescheiden lijst van bestandsextensies. Extensies die in dit veld worden ingevoerd, worden verborgen in de hele gebruikersinterface (visueel, zoals in de lijst of bestandsboom) — Ze blijven toegankelijk.",
+     "preferEditor": "Editor verkiezen voor {filetype}-bestanden",
+     "preferEditorDescription": "Indien ingeschakeld, worden {filetype}-bestanden eerst in de editor geopend in plaats van in de {filetype}-viewer.",
++    "preferViewerForOffice": "Weergave verkiezen voor kantoorbestanden",
++    "preferViewerForOfficeDescription": "Indien ingeschakeld, worden kantoorbestanden eerst in de weergave geopend in plaats van in de kantooreditor. \"Bewerk\" in het menu van het bestand opent de editor.",
+     "deleteAfterArchive": "Bronbestanden verwijderen na aanmaken/uitpakken van archieven",
+     "deleteAfterArchiveDescription": "Indien ingeschakeld, worden de bronbestanden verwijderd na succesvol aanmaken/uitpakken van archieven",
+     "defaultViewMode": "Standaardweergavemodus",
+diff --git a/frontend/src/i18n/locales/nl.json b/frontend/src/i18n/locales/nl.json
+index 06e6dc18f..51f23af78 100644
+--- a/frontend/src/i18n/locales/nl.json
++++ b/frontend/src/i18n/locales/nl.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "Sorteren op aanmaaktijd",
+     "creationTime": "Aanmaaktijd",
+     "noPreview": "Voorbeeld is niet beschikbaar voor dit bestand.",
++    "emptyDocument": "Dit document is leeg.",
+     "mobilePdfPreviewHint": "Je browser kan dit PDF-bestand niet weergeven in het app-voorbeeld.",
+     "noDownloadAccess": "Download is niet beschikbaar.",
+     "newFile": "Nieuw bestand{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "Een door spaties gescheiden lijst van bestandsextensies. Extensies die in dit veld worden ingevoerd, worden verborgen in de hele gebruikersinterface (visueel, zoals in de lijst of bestandsboom) — Ze blijven toegankelijk.",
+     "preferEditor": "Editor verkiezen voor {filetype}-bestanden",
+     "preferEditorDescription": "Indien ingeschakeld, worden {filetype}-bestanden eerst in de editor geopend in plaats van in de {filetype}-viewer.",
++    "preferViewerForOffice": "Weergave verkiezen voor kantoorbestanden",
++    "preferViewerForOfficeDescription": "Indien ingeschakeld, worden kantoorbestanden eerst in de weergave geopend in plaats van in de kantooreditor. \"Bewerken\" in het menu van het bestand opent de editor.",
+     "deleteAfterArchive": "Bronbestanden verwijderen na aanmaken/uitpakken van archieven",
+     "deleteAfterArchiveDescription": "Indien ingeschakeld, worden de bronbestanden verwijderd na succesvol aanmaken/uitpakken van archieven",
+     "defaultViewMode": "Standaardweergavemodus",
+diff --git a/frontend/src/i18n/locales/pl.json b/frontend/src/i18n/locales/pl.json
+index 78b164770..047d40dc5 100644
+--- a/frontend/src/i18n/locales/pl.json
++++ b/frontend/src/i18n/locales/pl.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "Sortuj według czasu utworzenia",
+     "creationTime": "Czas utworzenia",
+     "noPreview": "Podgląd nie jest dostępny dla tego pliku.",
++    "emptyDocument": "Ten dokument jest pusty.",
+     "mobilePdfPreviewHint": "Twoja przeglądarka nie może wyświetlić tego pliku PDF w podglądzie aplikacji.",
+     "noDownloadAccess": "Pobieranie nie jest dostępne.",
+     "newFile": "Nowy plik{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "Lista rozszerzeń plików oddzielonych spacjami. Rozszerzenia wprowadzone w tym polu zostaną ukryte w całym interfejsie użytkownika (wizualnie, np. na liście lub w drzewie plików) — Nadal pozostają dostępne.",
+     "preferEditor": "Preferuj edytor dla plików {filetype}",
+     "preferEditorDescription": "Po włączeniu pliki {filetype} będą najpierw otwierane w edytorze, a nie w przeglądarce {filetype}.",
++    "preferViewerForOffice": "Preferuj podgląd dla plików biurowych",
++    "preferViewerForOfficeDescription": "Po włączeniu pliki biurowe otwierają się najpierw w podglądzie zamiast w edytorze biurowym. \"Edytuj\" w menu pliku otwiera edytor.",
+     "deleteAfterArchive": "Usuń pliki źródłowe po utworzeniu/wypakowaniu archiwów",
+     "deleteAfterArchiveDescription": "Po włączeniu, usunie pliki źródłowe po pomyślnym utworzeniu/wypakowaniu archiwów",
+     "defaultViewMode": "Domyślny tryb wyświetlania",
+diff --git a/frontend/src/i18n/locales/pt-br.json b/frontend/src/i18n/locales/pt-br.json
+index 23bfe3c5b..bc74b841e 100644
+--- a/frontend/src/i18n/locales/pt-br.json
++++ b/frontend/src/i18n/locales/pt-br.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "Ordenar por data de criação",
+     "creationTime": "Data de criação",
+     "noPreview": "Pré-visualização não disponível para este arquivo.",
++    "emptyDocument": "Este documento está vazio.",
+     "mobilePdfPreviewHint": "Seu navegador não consegue exibir este PDF na visualização do aplicativo.",
+     "noDownloadAccess": "O download não está disponível.",
+     "newFile": "Novo arquivo{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "Uma lista de extensões de arquivo separadas por espaços. As extensões inseridas neste campo serão ocultadas em toda a interface do usuário (visualmente, como na lista ou árvore de arquivos) — Continuam acessíveis.",
+     "preferEditor": "Preferir o editor para arquivos {filetype}",
+     "preferEditorDescription": "Quando ativado, os arquivos {filetype} são abertos primeiro no editor em vez do visualizador {filetype}.",
++    "preferViewerForOffice": "Preferir o visualizador para arquivos de escritório",
++    "preferViewerForOfficeDescription": "Quando ativado, os arquivos de escritório abrem primeiro no visualizador em vez do editor de escritório. \"Editar\" no menu do arquivo abre o editor.",
+     "deleteAfterArchive": "Excluir arquivos de origem após criação/extração de arquivos",
+     "deleteAfterArchiveDescription": "Quando ativado, excluirá os arquivos de origem após criação/extração bem-sucedida de arquivos",
+     "defaultViewMode": "Modo de visualização padrão",
+diff --git a/frontend/src/i18n/locales/pt.json b/frontend/src/i18n/locales/pt.json
+index 1e1d6142b..9592860d4 100644
+--- a/frontend/src/i18n/locales/pt.json
++++ b/frontend/src/i18n/locales/pt.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "Ordenar por data de criação",
+     "creationTime": "Data de criação",
+     "noPreview": "A pré-visualização não está disponível para este ficheiro.",
++    "emptyDocument": "Este documento está vazio.",
+     "mobilePdfPreviewHint": "O seu navegador não consegue apresentar este PDF na pré-visualização da aplicação.",
+     "noDownloadAccess": "A transferência não está disponível.",
+     "newFile": "Novo ficheiro{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "Uma lista de extensões de ficheiros separadas por espaços. As extensões inseridas neste campo serão ocultadas em toda a interface do utilizador (visualmente, como na lista ou árvore de ficheiros) — Continuam acessíveis.",
+     "preferEditor": "Preferir o editor para ficheiros {filetype}",
+     "preferEditorDescription": "Quando ativado, os ficheiros {filetype} são abertos primeiro no editor em vez do visualizador {filetype}.",
++    "preferViewerForOffice": "Preferir o visualizador para ficheiros de escritório",
++    "preferViewerForOfficeDescription": "Quando ativado, os ficheiros de escritório abrem primeiro no visualizador em vez do editor de escritório. \"Editar\" no menu do ficheiro abre o editor.",
+     "deleteAfterArchive": "Eliminar ficheiros de origem após criação/extração de arquivos",
+     "deleteAfterArchiveDescription": "Quando ativado, eliminará os ficheiros de origem após criação/extração bem-sucedida de arquivos",
+     "defaultViewMode": "Modo de visualização predefinido",
+diff --git a/frontend/src/i18n/locales/ro.json b/frontend/src/i18n/locales/ro.json
+index af099d480..6b898fc18 100644
+--- a/frontend/src/i18n/locales/ro.json
++++ b/frontend/src/i18n/locales/ro.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "Sortează după timpul de creare",
+     "creationTime": "Timp de creare",
+     "noPreview": "Previzualizarea nu este disponibilă pentru acest fișier.",
++    "emptyDocument": "Acest document este gol.",
+     "mobilePdfPreviewHint": "Browserul dumneavoastră nu poate afișa acest fișier PDF în previzualizarea aplicației.",
+     "noDownloadAccess": "Descărcarea nu este disponibilă.",
+     "newFile": "Fișier nou{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "O listă de extensii de fișiere separate prin spații. Extensiile introduse în acest câmp vor fi ascunse din întreaga interfață utilizator (vizual, cum ar fi în listă sau în arborele de fișiere) — Rămân accesibile.",
+     "preferEditor": "Preferă editorul pentru fișierele {filetype}",
+     "preferEditorDescription": "Când este activat, fișierele {filetype} se deschid mai întâi în editor în locul vizualizatorului {filetype}.",
++    "preferViewerForOffice": "Preferă vizualizatorul pentru fișierele de birou",
++    "preferViewerForOfficeDescription": "Când este activat, fișierele de birou se deschid mai întâi în vizualizator în loc de editorul de birou. \"Editare\" din meniul fișierului deschide editorul.",
+     "deleteAfterArchive": "Șterge fișierele sursă după crearea/extragerea arhivelor",
+     "deleteAfterArchiveDescription": "Când este activat, va șterge fișierele sursă după crearea/extragerea cu succes a arhivelor",
+     "defaultViewMode": "Modul de vizualizare implicit",
+diff --git a/frontend/src/i18n/locales/ru.json b/frontend/src/i18n/locales/ru.json
+index ad18b9d5c..62cc590a3 100644
+--- a/frontend/src/i18n/locales/ru.json
++++ b/frontend/src/i18n/locales/ru.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "Сортировать по времени создания",
+     "creationTime": "Время создания",
+     "noPreview": "Предварительный просмотр для этого файла недоступен.",
++    "emptyDocument": "Этот документ пуст.",
+     "mobilePdfPreviewHint": "Ваш браузер не может отобразить этот PDF-файл в окне предварительного просмотра приложения.",
+     "noDownloadAccess": "Загрузка недоступна.",
+     "newFile": "Новый файл{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "Список расширений файлов, разделенных пробелами. Расширения, введенные в это поле, будут скрыты во всем пользовательском интерфейсе (визуально, например, в списке или дереве файлов) — Они остаются доступными.",
+     "preferEditor": "Предпочитать редактор для файлов {filetype}",
+     "preferEditorDescription": "Если включено, файлы {filetype} сначала открываются в редакторе, а не в просмотрщике {filetype}.",
++    "preferViewerForOffice": "Предпочитать просмотр для офисных файлов",
++    "preferViewerForOfficeDescription": "Если включено, офисные файлы сначала открываются в режиме просмотра, а не в офисном редакторе. \"Редактировать\" в меню файла открывает редактор.",
+     "deleteAfterArchive": "Удалять исходные файлы после создания/извлечения архивов",
+     "deleteAfterArchiveDescription": "При включении удалит исходные файлы после успешного создания/извлечения архивов",
+     "defaultViewMode": "Режим просмотра по умолчанию",
+diff --git a/frontend/src/i18n/locales/sk.json b/frontend/src/i18n/locales/sk.json
+index b84cb3738..aee56a775 100644
+--- a/frontend/src/i18n/locales/sk.json
++++ b/frontend/src/i18n/locales/sk.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "Radiť podľa času vytvorenia",
+     "creationTime": "Čas vytvorenia",
+     "noPreview": "Pre tento súbor nie je dostupný náhľad.",
++    "emptyDocument": "Tento dokument je prázdny.",
+     "mobilePdfPreviewHint": "Váš prehliadač nedokáže zobraziť tento súbor PDF v náhľade aplikácie.",
+     "noDownloadAccess": "Stiahnutie nie je k dispozícii.",
+     "newFile": "Nový súbor{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "Zoznam prípon súborov oddelených medzerami. Prípony zadané v tomto poli budú skryté v celom používateľskom rozhraní (vizuálne, napr. v zozname alebo strome súborov) — Stále sú prístupné.",
+     "preferEditor": "Uprednostniť editor pre súbory {filetype}",
+     "preferEditorDescription": "Ak je zapnuté, súbory {filetype} sa najprv otvoria v editore namiesto prehliadača {filetype}.",
++    "preferViewerForOffice": "Uprednostniť prehliadač pre kancelárske súbory",
++    "preferViewerForOfficeDescription": "Ak je zapnuté, kancelárske súbory sa najprv otvoria v prehliadači namiesto v kancelárskom editore. \"Upraviť\" v ponuke súboru otvorí editor.",
+     "deleteAfterArchive": "Odstrániť zdrojové súbory po vytvorení/extrahovaní archívov",
+     "deleteAfterArchiveDescription": "Ak je povolené, po úspešnom vytvorení/extrahovaní archívov odstráni zdrojové súbory",
+     "defaultViewMode": "Predvolený režim zobrazenia",
+diff --git a/frontend/src/i18n/locales/sv-se.json b/frontend/src/i18n/locales/sv-se.json
+index 2980fb410..e6241e71d 100644
+--- a/frontend/src/i18n/locales/sv-se.json
++++ b/frontend/src/i18n/locales/sv-se.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "Sortera efter när objekten skapades",
+     "creationTime": "Skapad",
+     "noPreview": "Filen kan inte förhandsvisas.",
++    "emptyDocument": "Dokumentet är tomt.",
+     "mobilePdfPreviewHint": "Din webbläsare kan inte visa den här PDF-filen i appens förhandsvisning.",
+     "noDownloadAccess": "Det går inte att ladda ner filen.",
+     "newFile": "Ny fil{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "Ange filändelser åtskilda med mellanslag. Filer med dessa ändelser döljs i hela gränssnittet, även i fillistan och filträdet. De går fortfarande att komma åt.",
+     "preferEditor": "Öppna {filetype}-filer i redigeraren som standard",
+     "preferEditorDescription": "När det är aktiverat öppnas {filetype}-filer först i redigeraren i stället för i {filetype}-visaren.",
++    "preferViewerForOffice": "Öppna kontorsfiler i visningsläget som standard",
++    "preferViewerForOfficeDescription": "När aktiverat öppnas kontorsfiler först i visningsläget i stället för i kontorsredigeraren. \"Redigera\" i filens meny öppnar redigeraren.",
+     "deleteAfterArchive": "Ta bort originalen när arkiv har skapats eller packats upp",
+     "deleteAfterArchiveDescription": "När ett arkiv har skapats tas de arkiverade originalen bort. När ett arkiv har packats upp tas själva arkivfilen bort.",
+     "defaultViewMode": "Förvalt visningsläge",
+diff --git a/frontend/src/i18n/locales/tr.json b/frontend/src/i18n/locales/tr.json
+index 78c7ac8e6..ea07b1b41 100644
+--- a/frontend/src/i18n/locales/tr.json
++++ b/frontend/src/i18n/locales/tr.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "Oluşturma zamanına göre sırala",
+     "creationTime": "Oluşturma zamanı",
+     "noPreview": "Bu dosya için önizleme kullanılamıyor.",
++    "emptyDocument": "Bu belge boş.",
+     "mobilePdfPreviewHint": "Tarayıcınız, uygulama önizlemesi içinde bu PDF dosyasını görüntüleyemiyor.",
+     "noDownloadAccess": "İndirme mevcut değil.",
+     "newFile": "Yeni dosya{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "Boşlukla ayrılmış dosya uzantıları listesi. Bu alana girilen uzantılar tüm kullanıcı arayüzünden (görsel olarak, liste veya Dosya Ağacı gibi) gizlenecektir — Hâlâ erişilebilir durumdadırlar.",
+     "preferEditor": "{filetype} dosyaları için düzenleyiciyi tercih et",
+     "preferEditorDescription": "Etkinleştirildiğinde, {filetype} dosyaları {filetype} görüntüleyici yerine önce düzenleyicide açılır.",
++    "preferViewerForOffice": "Ofis dosyaları için görüntüleyiciyi tercih et",
++    "preferViewerForOfficeDescription": "Etkinleştirildiğinde, ofis dosyaları ofis düzenleyicisi yerine önce görüntüleyicide açılır. Dosya menüsündeki \"Düzenle\" düzenleyiciyi açar.",
+     "deleteAfterArchive": "Arşiv oluşturma/çıkarma işleminden sonra kaynak dosyaları sil",
+     "deleteAfterArchiveDescription": "Etkinleştirildiğinde, arşivlerin başarıyla oluşturulması/çıkarılmasından sonra kaynak dosyaları siler",
+     "defaultViewMode": "Varsayılan görüntüleme modu",
+diff --git a/frontend/src/i18n/locales/ua.json b/frontend/src/i18n/locales/ua.json
+index d193abf6b..9cafeb4ae 100644
+--- a/frontend/src/i18n/locales/ua.json
++++ b/frontend/src/i18n/locales/ua.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "Сортувати за часом створення",
+     "creationTime": "Час створення",
+     "noPreview": "Попередній перегляд для цього файлу недоступний.",
++    "emptyDocument": "Цей документ порожній.",
+     "mobilePdfPreviewHint": "Ваш браузер не може відобразити цей PDF-файл у попередньому перегляді програми.",
+     "noDownloadAccess": "Завантаження недоступне.",
+     "newFile": "Новий файл{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "Список розширень файлів, розділених пробілами. Розширення, введені в це поле, будуть приховані в усьому інтерфейсі користувача (візуально, наприклад, у списку або дереві файлів) — Вони залишаються доступними.",
+     "preferEditor": "Надавати перевагу редактору для файлів {filetype}",
+     "preferEditorDescription": "Якщо ввімкнено, файли {filetype} спочатку відкриваються в редакторі, а не в засобі перегляду {filetype}.",
++    "preferViewerForOffice": "Надавати перевагу перегляду для офісних файлів",
++    "preferViewerForOfficeDescription": "Якщо увімкнено, офісні файли спочатку відкриваються в режимі перегляду, а не в офісному редакторі. \"Редагувати\" в меню файлу відкриває редактор.",
+     "deleteAfterArchive": "Видаляти вихідні файли після створення/вилучення архівів",
+     "deleteAfterArchiveDescription": "Якщо ввімкнено, видалятиме вихідні файли після успішного створення/вилучення архівів",
+     "defaultViewMode": "Режим перегляду за замовчуванням",
+diff --git a/frontend/src/i18n/locales/zh-cn.json b/frontend/src/i18n/locales/zh-cn.json
+index c0a0773f6..bd32c8875 100644
+--- a/frontend/src/i18n/locales/zh-cn.json
++++ b/frontend/src/i18n/locales/zh-cn.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "按创建时间排序",
+     "creationTime": "创建时间",
+     "noPreview": "此文件无法预览。",
++    "emptyDocument": "此文档为空。",
+     "mobilePdfPreviewHint": "您的浏览器无法在应用预览中显示此 PDF 文件。",
+     "noDownloadAccess": "无法下载。",
+     "newFile": "新文件{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "空格分隔的文件扩展名列表。在此字段中输入的扩展名将从所有用户界面中隐藏（视觉上，如列表或文件树）——它们仍然可访问。",
+     "preferEditor": "{filetype} 文件优先使用编辑器打开",
+     "preferEditorDescription": "启用后，{filetype} 文件将首先在编辑器中打开，而不是在 {filetype} 查看器中打开。",
++    "preferViewerForOffice": "办公文件优先使用查看器打开",
++    "preferViewerForOfficeDescription": "启用后，办公文件将首先在查看器中打开，而不是在办公编辑器中。在文件菜单中选择“编辑”即可打开编辑器。",
+     "deleteAfterArchive": "创建/提取存档后删除源文件",
+     "deleteAfterArchiveDescription": "启用后，将在成功创建/提取存档后删除源文件",
+     "defaultViewMode": "默认视图模式",
+diff --git a/frontend/src/i18n/locales/zh-tw.json b/frontend/src/i18n/locales/zh-tw.json
+index 189daa5f7..0b4a970b7 100644
+--- a/frontend/src/i18n/locales/zh-tw.json
++++ b/frontend/src/i18n/locales/zh-tw.json
+@@ -246,6 +246,7 @@
+     "sortByCreationTime": "按建立時間排序",
+     "creationTime": "建立時間",
+     "noPreview": "此檔案無法預覽。",
++    "emptyDocument": "此文件是空的。",
+     "mobilePdfPreviewHint": "您的瀏覽器無法在應用程式預覽中顯示此 PDF 檔案。",
+     "noDownloadAccess": "無法下載此項目。",
+     "newFile": "新檔案{suffix}",
+@@ -555,6 +556,8 @@
+     "hideFileExtDescription": "空格分隔的副檔名列表。在此欄位中輸入的副檔名將從所有使用者介面中隱藏（視覺上，如清單或檔案樹）——它們仍然可存取。",
+     "preferEditor": "{filetype} 檔案優先使用編輯器開啟",
+     "preferEditorDescription": "啟用後，{filetype} 檔案將先在編輯器中開啟，而不是在 {filetype} 檢視器中開啟。",
++    "preferViewerForOffice": "辦公檔案優先使用檢視器開啟",
++    "preferViewerForOfficeDescription": "啟用後，辦公檔案會先在檢視器中開啟，而不是在辦公編輯器中。在檔案選單中選擇「編輯」即可開啟編輯器。",
+     "deleteAfterArchive": "建立/解壓縮封存檔後刪除來源檔案",
+     "deleteAfterArchiveDescription": "啟用後，成功建立或解壓縮封存檔後會刪除來源檔案。",
+     "defaultViewMode": "預設檢視模式",
+diff --git a/frontend/src/i18n/messages.generated.ts b/frontend/src/i18n/messages.generated.ts
+index 705f0eae0..32579ddba 100644
+--- a/frontend/src/i18n/messages.generated.ts
++++ b/frontend/src/i18n/messages.generated.ts
+@@ -241,6 +241,7 @@ export interface MessageParams {
+   "files.sortByCreationTime": never;
+   "files.creationTime": never;
+   "files.noPreview": never;
++  "files.emptyDocument": never;
+   "files.mobilePdfPreviewHint": never;
+   "files.noDownloadAccess": never;
+   "files.newFile": "suffix";
+@@ -530,6 +531,8 @@ export interface MessageParams {
+   "profileSettings.hideFileExtDescription": never;
+   "profileSettings.preferEditor": "filetype";
+   "profileSettings.preferEditorDescription": "filetype";
++  "profileSettings.preferViewerForOffice": never;
++  "profileSettings.preferViewerForOfficeDescription": never;
+   "profileSettings.deleteAfterArchive": never;
+   "profileSettings.deleteAfterArchiveDescription": never;
+   "profileSettings.defaultViewMode": never;
+diff --git a/frontend/src/store/getters.ts b/frontend/src/store/getters.ts
+index e86dd0013..da3728316 100644
+--- a/frontend/src/store/getters.ts
++++ b/frontend/src/store/getters.ts
+@@ -450,8 +450,9 @@ export const getters = {
+         const query = state.route?.query as Record<string, string | undefined> | undefined;
+         return query?.slideshow === '1' ? 'slideshow' : 'listingView';
+       }
+-      if (getters.isWopiFile(reqName) && !getters.isShare()) return 'wopiEditor';
+-      if (state.req.onlyOfficeId && !getters.officeViewingDisabled(reqName)) return 'onlyOfficeEditor';
++      if (getters.hasOfficeEditor(state.req) && !getters.officeViewerFirst()) {
++        return getters.isWopiFile(reqName) && !getters.isShare() ? 'wopiEditor' : 'onlyOfficeEditor';
++      }
+       if (getTypeInfo(state.req.type).simpleType === '3d-model') return 'threeJsViewer';
+ 
+       if ('content' in state.req && isRichTextPreviewMimeType(state.req.type)) {
+@@ -472,6 +473,10 @@ export const getters = {
+         return 'markdownViewer';
+       }
+ 
++      // An empty office file (preferViewerForOffice) has nothing to view, and would
++      // pass the backend's text check: the preview says it is empty. Real text in a
++      // file with an office extension still opens as text.
++      if (state.req.size === 0 && getters.hasOfficeEditor(state.req)) return 'preview';
+       if ('content' in state.req) return 'editor';
+       if (state.req.type.startsWith('application/epub')) return 'epubViewer';
+       if (state.req.type.startsWith('application/vnd.openxmlformats-officedocument.wordprocessingml.document')) return 'docViewer';
+@@ -598,6 +603,16 @@ export const getters = {
+     if (!Object.hasOwn(extensions, ext)) return false
+     return !getters.officeViewingDisabled(name)
+   },
++  // hasOfficeEditor reports whether a file can open in an office editor:
++  // Collabora (WOPI, not in shares) or OnlyOffice.
++  hasOfficeEditor: (fileInfo: { name?: string; onlyOfficeId?: string }) => {
++    const name = fileInfo.name ?? "";
++    if (getters.isWopiFile(name) && !getters.isShare()) return true
++    return !!fileInfo.onlyOfficeId && !getters.officeViewingDisabled(name)
++  },
++  // officeViewerFirst: the user prefers to open office files in the built-in
++  // viewer; "#edit" in the URL (the Edit action) still opens the editor.
++  officeViewerFirst: () => !!state.user?.preferViewerForOffice && window.location.hash !== '#edit',
+   officeViewingDisabled: (filename: string) => {
+     const ext = ` ${getFileExtension(filename)}`;
+     const disabledList = state.user.disableOnlyOfficeExt || ''
+@@ -614,8 +629,7 @@ export const getters = {
+   },
+   shouldFetchFileContent: (fileInfo: { name: string; source?: string; onlyOfficeId?: string }) => {
+     if (getters.fileViewingDisabled(fileInfo.name)) return false
+-    if (getters.isWopiFile(fileInfo.name) && !getters.isShare()) return false
+-    if (fileInfo.onlyOfficeId && !getters.officeViewingDisabled(fileInfo.name)) return false
++    if (getters.hasOfficeEditor(fileInfo) && !getters.officeViewerFirst()) return false
+     if (!getters.sourcePermissions(fileInfo.source).download) return false
+     return true
+   },
+@@ -665,6 +679,7 @@ export const getters = {
+       disablePreviewExt: "",
+       preferEditorForMarkdown: false,
+       preferEditorForHtml: false,
++      preferViewerForOffice: false,
+       fileLoading: {
+         maxConcurrent: 1,
+         chunkSizeMb: 5,
+diff --git a/frontend/src/store/getters.wopi.test.js b/frontend/src/store/getters.wopi.test.js
+index 1fc90cc51..bf28698be 100644
+--- a/frontend/src/store/getters.wopi.test.js
++++ b/frontend/src/store/getters.wopi.test.js
+@@ -35,6 +35,7 @@ vi.mock('@/utils/object.js', () => ({
+   getObjectProperty: vi.fn(),
+ }));
+ 
++import { getTypeInfo } from '@/utils/mimetype.js';
+ import { getters } from './getters.ts';
+ 
+ describe('getters.isWopiFile', () => {
+@@ -76,3 +77,101 @@ describe('getters.isWopiFile', () => {
+     expect(getters.isWopiFile('budget.xlsx')).toBe(false);
+   });
+ });
++
++describe('getters.hasOfficeEditor', () => {
++  beforeEach(() => {
++    stateMock.user = { username: 'alice', disableOnlyOfficeExt: '' };
++    globalVarsMock.officeProduct = 'collabora';
++    globalVarsMock.officeExtensions = { docx: 'edit' };
++  });
++
++  it('is true for files Collabora opens', () => {
++    expect(getters.hasOfficeEditor({ name: 'report.docx' })).toBe(true);
++    expect(getters.hasOfficeEditor({ name: 'photo.png' })).toBe(false);
++  });
++
++  it('is true for files with an OnlyOffice session', () => {
++    globalVarsMock.officeProduct = 'onlyoffice';
++    expect(getters.hasOfficeEditor({ name: 'report.docx', onlyOfficeId: 'abc' })).toBe(true);
++    expect(getters.hasOfficeEditor({ name: 'report.docx' })).toBe(false);
++  });
++
++  it('respects the user disabling office viewing for an extension', () => {
++    stateMock.user.disableOnlyOfficeExt = '.docx';
++    expect(getters.hasOfficeEditor({ name: 'report.docx' })).toBe(false);
++    expect(getters.hasOfficeEditor({ name: 'report.docx', onlyOfficeId: 'abc' })).toBe(false);
++  });
++});
++
++describe('getters.officeViewerFirst', () => {
++  beforeEach(() => {
++    stateMock.user = { username: 'alice', preferViewerForOffice: false };
++    window.location.hash = '';
++  });
++
++  it('is off by default: office files keep opening in the editor', () => {
++    expect(getters.officeViewerFirst()).toBe(false);
++  });
++
++  it('follows the preference', () => {
++    stateMock.user.preferViewerForOffice = true;
++    expect(getters.officeViewerFirst()).toBe(true);
++  });
++
++  it('gives way to #edit, used by the Edit action', () => {
++    stateMock.user.preferViewerForOffice = true;
++    window.location.hash = '#edit';
++    expect(getters.officeViewerFirst()).toBe(false);
++  });
++});
++
++describe('getters.currentView for office files in viewer-first mode', () => {
++  const docx = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
++
++  beforeEach(() => {
++    stateMock.user = { username: 'alice', disableOnlyOfficeExt: '', preferViewerForOffice: true };
++    stateMock.navigation = { isTransitioning: false };
++    stateMock.route = { path: '/files/srv/docs' };
++    globalVarsMock.officeProduct = 'collabora';
++    globalVarsMock.officeExtensions = { docx: 'edit', xlsx: 'edit' };
++    getTypeInfo.mockReturnValue({ simpleType: 'document' });
++    window.location.hash = '';
++  });
++
++  it('opens a document in the docx viewer', () => {
++    stateMock.req = { name: 'report.docx', type: docx, size: 1234 };
++    expect(getters.currentView()).toBe('docViewer');
++  });
++
++  it('opens an empty document in the preview, not the text editor', () => {
++    // The backend sends the empty-file marker as the content of an empty file
++    stateMock.req = { name: 'new.docx', type: docx, size: 0, content: 'empty-file-x6OlSil' };
++    expect(getters.currentView()).toBe('preview');
++  });
++
++  it('opens an empty spreadsheet in the preview, not the text editor', () => {
++    stateMock.req = {
++      name: 'new.xlsx',
++      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
++      size: 0,
++      content: 'empty-file-x6OlSil',
++    };
++    expect(getters.currentView()).toBe('preview');
++  });
++
++  it('still opens plain text named .docx in the text editor', () => {
++    stateMock.req = { name: 'notes.docx', type: docx, size: 12, content: 'hello world\n' };
++    expect(getters.currentView()).toBe('editor');
++  });
++
++  it('opens the office editor with #edit, empty or not', () => {
++    window.location.hash = '#edit';
++    stateMock.req = { name: 'new.docx', type: docx, size: 0, content: 'empty-file-x6OlSil' };
++    expect(getters.currentView()).toBe('wopiEditor');
++  });
++
++  it('still opens other empty files in the text editor', () => {
++    stateMock.req = { name: 'notes.txt', type: 'text/plain', size: 0, content: 'empty-file-x6OlSil' };
++    expect(getters.currentView()).toBe('editor');
++  });
++});
+diff --git a/frontend/src/store/mutations.ts b/frontend/src/store/mutations.ts
+index 25764bb63..8041226a4 100644
+--- a/frontend/src/store/mutations.ts
++++ b/frontend/src/store/mutations.ts
+@@ -945,6 +945,7 @@ export const mutations = {
+         "promptRightCloseButton",
+         "preferEditorForMarkdown",
+         "preferEditorForHtml",
++        "preferViewerForOffice",
+         "disablePreviewExt",
+         "disableViewingExt",
+         "disableOnlyOfficeExt",
+diff --git a/frontend/src/store/state.ts b/frontend/src/store/state.ts
+index 7110eba03..f51b43756 100644
+--- a/frontend/src/store/state.ts
++++ b/frontend/src/store/state.ts
+@@ -94,6 +94,7 @@ export const state: StoreState = reactive({
+     debugOffice: false, // Debug mode for OnlyOffice integration
+     preferEditorForMarkdown: false,
+     preferEditorForHtml: false,
++    preferViewerForOffice: false,
+     hideFileExt: "",   // files with certain extensions to hide in UI
+     profile: { // Example of additional user properties
+       username: '', // Default to an empty string
+diff --git a/frontend/src/store/types.ts b/frontend/src/store/types.ts
+index ef151ff39..912bf7677 100644
+--- a/frontend/src/store/types.ts
++++ b/frontend/src/store/types.ts
+@@ -308,6 +308,7 @@ export interface UserObject {
+   debugOffice: boolean;
+   preferEditorForMarkdown: boolean;
+   preferEditorForHtml: boolean;
++  preferViewerForOffice: boolean;
+   showCopyPath?: boolean;
+   showSelectMultiple?: boolean;
+   showTypeColumn?: boolean;
+diff --git a/frontend/src/utils/userProfileSections.js b/frontend/src/utils/userProfileSections.js
+index e571a2318..6001cfb28 100644
+--- a/frontend/src/utils/userProfileSections.js
++++ b/frontend/src/utils/userProfileSections.js
+@@ -71,6 +71,7 @@ export function sectionsFromFlatUser(user) {
+       autoplayMedia: boolPtr(preview.autoplayMedia),
+       preferEditorForMarkdown: !!u.preferEditorForMarkdown,
+       preferEditorForHtml: !!u.preferEditorForHtml,
++      preferViewerForOffice: !!u.preferViewerForOffice,
+       debugOffice: !!u.debugOffice,
+       disableViewingExt: u.disableViewingExt || "",
+       disableOnlyOfficeExt: u.disableOnlyOfficeExt || "",
+@@ -155,6 +156,7 @@ export function applySectionsToFlatUser(user, sections) {
+   user.preview.autoplayMedia = boolPtr(fileViewer.autoplayMedia);
+   user.preferEditorForMarkdown = !!fileViewer.preferEditorForMarkdown;
+   user.preferEditorForHtml = !!fileViewer.preferEditorForHtml;
++  user.preferViewerForOffice = !!fileViewer.preferViewerForOffice;
+   user.debugOffice = !!fileViewer.debugOffice;
+   user.disableViewingExt = fileViewer.disableViewingExt || "";
+   user.disableOnlyOfficeExt = fileViewer.disableOnlyOfficeExt || "";
+@@ -212,6 +214,7 @@ const FLAT_PROFILE_FIELD_ENFORCED_PATHS = {
+   deleteWithoutConfirming: ["listing", "deleteWithoutConfirming"],
+   preferEditorForMarkdown: ["fileViewer", "preferEditorForMarkdown"],
+   preferEditorForHtml: ["fileViewer", "preferEditorForHtml"],
++  preferViewerForOffice: ["fileViewer", "preferViewerForOffice"],
+   disablePreviewExt: ["preview", "disablePreviewExt"],
+   disableViewingExt: ["fileViewer", "disableViewingExt"],
+   disableOnlyOfficeExt: ["fileViewer", "disableOnlyOfficeExt"],
+diff --git a/frontend/src/views/files/Preview.vue b/frontend/src/views/files/Preview.vue
+index 6e35d6683..6f40b0c6a 100644
+--- a/frontend/src/views/files/Preview.vue
++++ b/frontend/src/views/files/Preview.vue
+@@ -9,7 +9,14 @@
+       'plyr-background-dark': isDarkMode && previewType === 'audio',
+       'transitioning': isTransitioning
+     }" v-if="!isDeleted">
+-      <template v-if="showImage && !isTransitioning">
++      <!-- An empty office file has no rendered preview to show -->
++      <div v-if="isEmptyOfficeFile" class="info">
++        <div class="title">
++          <i class="material-symbols">feedback</i>
++          {{ $t("files.emptyDocument") }}
++        </div>
++      </div>
++      <template v-else-if="showImage && !isTransitioning">
+         <ExtendedImage :src="raw" @navigate-previous="navigatePrevious"
+           @navigate-next="navigateNext" @close-preview="exitPreviewFromImageGesture" />
+ 
+@@ -201,6 +208,9 @@ export default {
+     permissions() {
+       return getters.sourcePermissions();
+     },
++    isEmptyOfficeFile() {
++      return state.req.size === 0 && getters.hasOfficeEditor(state.req);
++    },
+     showImage() {
+       if (state.req.type === "image/heic" || state.req.type === "image/heif") {
+         return this.isHeicAndViewable;
