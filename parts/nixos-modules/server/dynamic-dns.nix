@@ -4,7 +4,7 @@
     ddnsScript = pkgs.writeShellScript "namecheap-ddns" ''
       set -euo pipefail
 
-      HOSTS=("@" "www" "cinema" "cookbook" "files" "git" "library" "photos" "roms" "scripguessr" "auth" "copyparty" "ntfy" "office")
+      HOSTS=("@" "www" "cinema" "cookbook" "files" "git" "library" "photos" "roms" "scripguessr" "auth" "copyparty" "ntfy" "office" "vault")
       DOMAIN="${self.lib.server.domain}"
 
       : "''${NAMECHEAP_DDNS_PASSWORD:?missing NAMECHEAP_DDNS_PASSWORD}"

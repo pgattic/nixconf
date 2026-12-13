@@ -28,6 +28,7 @@ in {
   "barp-hash-guest.age" = { publicKeys = all; armor = true; };
   "kanidm-oauth-barp.age" = { publicKeys = all; armor = true; };
   "kanidm-oauth-jellyfin.age" = { publicKeys = all; armor = true; };
+  "vaultwarden-env.age" = { publicKeys = all; armor = true; };
   "ntfy-env.age" = { publicKeys = all; armor = true; };
   "ntfy-alerts-token.age" = { publicKeys = all; armor = true; };
   "scripguessr-env.age" = { publicKeys = all; armor = true; };
