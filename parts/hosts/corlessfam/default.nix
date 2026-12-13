@@ -16,6 +16,7 @@
       inputs.self.nixosModules.audiobookshelf
       inputs.self.nixosModules.copyparty
       inputs.self.nixosModules.filebrowser-quantum
+      inputs.self.nixosModules.collabora
       inputs.self.nixosModules.qbittorrent
       inputs.self.nixosModules.cookbook
       inputs.self.nixosModules.forgejo
@@ -100,6 +101,7 @@
             pkgs.codex
             pkgs.claude-code
             pkgs.herdr
+            pkgs.gh
           ];
         };
 

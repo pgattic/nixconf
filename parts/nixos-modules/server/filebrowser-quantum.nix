@@ -99,6 +99,15 @@ in {
         # Only nginx may set X-Forwarded-For. Without this every client looks like 127.0.0.1, so
         # the login lockout (per IP + username) would let anyone lock real users out.
         trustedProxies = [ "127.0.0.1/32" "::1/128" ];
+        # Where the office editor reaches FileBrowser's WOPI API (directly, not through nginx)
+        internalUrl = "http://127.0.0.1:${toString port}";
+      };
+      # Documents open in Collabora Online (collabora.nix): the browser loads the editor from its
+      # public URL, FileBrowser talks to it on localhost
+      integrations.office = {
+        product = "collabora";
+        url = "https://office.${self.lib.server.domain}";
+        internalUrl = "http://127.0.0.1:9980";
       };
       server = {
         database.path = "${stateDir}/database.sqlite";

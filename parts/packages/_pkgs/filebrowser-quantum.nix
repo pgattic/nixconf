@@ -1,6 +1,7 @@
 {
   lib,
   fetchFromGitHub,
+  applyPatches,
   buildGo127Module,
   buildNpmPackage,
   nix-update-script,
@@ -9,11 +10,18 @@
 let
   version = "2.2.1-beta";
 
-  src = fetchFromGitHub {
-    owner = "gtsteffaniak";
-    repo = "filebrowser";
-    tag = "v${version}";
-    hash = "sha256-tbyPrUHFDvI0n+M4fxJyitlr2negfuvNJ1ZMNn917BU=";
+  src = applyPatches {
+    name = "source"; # sourceRoot below is relative to it
+    src = fetchFromGitHub {
+      owner = "gtsteffaniak";
+      repo = "filebrowser";
+      tag = "v${version}";
+      hash = "sha256-tbyPrUHFDvI0n+M4fxJyitlr2negfuvNJ1ZMNn917BU=";
+    };
+    patches = [
+      # Open Collabora in dark mode when FileBrowser is dark; not upstream yet
+      ./patches/filebrowser-collabora-dark-theme.patch
+    ];
   };
 
   frontend = buildNpmPackage {
