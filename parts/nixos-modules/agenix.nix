@@ -3,6 +3,9 @@
     imports = [
       inputs.agenix.nixosModules.default
     ];
+    # Decrypt with the server's quantum-safe age key (see secrets/agenix-rules.nix). The SSH
+    # host key stays as a fallback for anything still encrypted to it.
+    age.identityPaths = [ "/var/lib/agenix/host.txt" "/etc/ssh/ssh_host_ed25519_key" ];
     age.secrets = {
       qbittorrent-pass = {
         file = ../../secrets/qbittorrent-pass.age;

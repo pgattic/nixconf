@@ -1,13 +1,14 @@
 let
-  keys = {
-    t480 =
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN+tQ11EwCLxsnFls30h6ht7mEOAJ+JapnD61tzu/urS pgattic@gmail.com";
-    corlessfam =
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOEr1PnXeVIAfhaaPQUfEE66y9T7sZ8zvdxC3jfBdBLO pgattic@gmail.com";
-    corlessfam_root =
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICX9GZ7BgbubQe/hOOl2eCqhud/x2lb5vzSYskuK8a4f root@nixos";
-  };
-  all = builtins.attrValues keys;
+  # Quantum-safe age keys (age1pq1..., from `age-keygen` in age >= 1.4); the public halves are
+  # in keys/. SSH keys can't be used: age is dropping encryption to them, see
+  # https://age-encryption.org/pq-warning. Private halves:
+  #   corlessfam         /var/lib/agenix/host.txt (root only), decrypts at every rebuild
+  #   pgattic-corlessfam ~/.config/age/keys.txt on corlessfam, for editing on the server
+  #   mbair              ~/.config/age/keys.txt on mbair (also on the offline recovery sheet)
+  # Edit with `agenix -e <file> -i ~/.config/age/keys.txt`. After changing this list, run
+  # `agenix -r -i ~/.config/age/keys.txt` to re-encrypt every secret to it.
+  readKey = name: builtins.replaceStrings [ "\n" ] [ "" ] (builtins.readFile ./keys/${name}.pub);
+  all = map readKey [ "corlessfam" "pgattic-corlessfam" "mbair" ];
 in {
   "qbittorrent-pass.age" = { publicKeys = all; armor = true; };
   "namecheap-dns-env.age" = { publicKeys = all; armor = true; };
