@@ -30,6 +30,9 @@ in {
   "kanidm-oauth-barp.age" = { publicKeys = all; armor = true; };
   "kanidm-oauth-jellyfin.age" = { publicKeys = all; armor = true; };
   "vaultwarden-env.age" = { publicKeys = all; armor = true; };
+  "wireguard-server-key.age" = { publicKeys = all; armor = true; };
+  "wireguard-psk-phone.age" = { publicKeys = all; armor = true; };
+  "wireguard-psk-mbair.age" = { publicKeys = all; armor = true; };
   "ntfy-env.age" = { publicKeys = all; armor = true; };
   "ntfy-alerts-token.age" = { publicKeys = all; armor = true; };
   "scripguessr-env.age" = { publicKeys = all; armor = true; };
