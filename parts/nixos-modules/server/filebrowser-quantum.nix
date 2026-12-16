@@ -16,7 +16,7 @@ in {
   #
   # Which sources each account has (and full permissions on them) is declared by the `allow` lists
   # below and written into every account on each start, so source edits made in the UI are reset
-  # too. FileBrowser's CLI can't assign sources, so this updates its database directly with sqlite
+  # too. Everyone in `family` also gets the share permission (share links). FileBrowser's CLI can't assign sources, so this updates its database directly with sqlite
   # (before the server opens it); recheck that step when upgrading FileBrowser. A source an account
   # doesn't have is neither listed nor reachable for it. Someone's very first Kanidm login creates
   # an account without sources; they appear after the next restart of the service.
@@ -74,6 +74,11 @@ in {
           json_set(user_data, '$.backendScopes', json(${sqlString (builtins.toJSON scopes)})),
           '$.declinedDefaultSources')
         WHERE username = ${sqlString account};
+    '' + lib.optionalString (builtins.elem account family) ''
+      -- Family may create share links (FileBrowser's default for non-admins is no)
+      UPDATE users SET user_data = json_set(user_data, '$.share', json('true'))
+        WHERE username = ${sqlString account};
+    '' + ''
       -- Sidebar: drop links to sources the account doesn't have (they'd show grayed out) and
       -- append links for the ones it's missing; other links are kept in their order.
       UPDATE users SET user_data = json_set(user_data, '$.settings.sidebarLinks', (

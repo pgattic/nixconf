@@ -26,6 +26,8 @@ let
       # Option to open office files in the viewer first (Edit opens the editor); not upstream
       # yet. Made on top of the two patches above (they touch the same lines).
       ./patches/filebrowser-office-viewer-first.patch
+      # Vim keybinding: :w saves, and the vim mode is shown in the status bar; not upstream yet
+      ./patches/filebrowser-vim-write.patch
     ];
   };
 

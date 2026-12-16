@@ -1,0 +1,527 @@
+diff --git a/frontend/src/components/StatusBar.vue b/frontend/src/components/StatusBar.vue
+index 25ca425c9..e10a6e402 100644
+--- a/frontend/src/components/StatusBar.vue
++++ b/frontend/src/components/StatusBar.vue
+@@ -146,7 +146,8 @@ export default {
+     },
+     editorStatsText() {
+       const { lines, words, chars } = state.editor.stats;
+-      const parts = [];
++      // Vim mode first (not translated, as in vim itself), e.g. "NORMAL | 42 lines"
++      const parts = state.editor.vimMode ? [state.editor.vimMode] : [];
+       if (words !== null) parts.push(this.$t('editor.stats.words', { count: words }));
+       if (chars !== null) parts.push(this.$t('editor.stats.chars', { count: chars }));
+       if (lines !== null) parts.push(this.$t('editor.stats.lines', { count: lines }));
+diff --git a/frontend/src/i18n/locales/ar.json b/frontend/src/i18n/locales/ar.json
+index 1ce5d3c73..4ff9f8958 100644
+--- a/frontend/src/i18n/locales/ar.json
++++ b/frontend/src/i18n/locales/ar.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "عند تمكين هذا، سيظهر مربع الإكمال التلقائي العائم تلقائيًا أثناء الكتابة"
+     },
+     "uninitialized": "فشل تهيئة المحرر. يرجى إعادة التحميل.",
++    "vimWriteUnsupported": ":w يحفظ الملف بأكمله فقط؛ نطاقات الأسطر وأسماء الملفات غير مدعومة",
+     "saveAbortedMessage": "تم إلغاء عملية الحفظ. الملف النشط للتطبيق ({activeFile}) لا يتطابق مع الملف الذي تحاول حفظه ({tryingToSave}).",
+     "splitView": "عرض منقسم",
+     "exitSplitView": "الخروج من العرض المنقسم",
+diff --git a/frontend/src/i18n/locales/bg.json b/frontend/src/i18n/locales/bg.json
+index 5d41da052..aaeae7a17 100644
+--- a/frontend/src/i18n/locales/bg.json
++++ b/frontend/src/i18n/locales/bg.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "Когато това е включено, плаващият прозорец за автоматично довършване ще се появи автоматично, докато пишете"
+     },
+     "uninitialized": "Неуспешно инициализиране на редактора. Моля, презаредете.",
++    "vimWriteUnsupported": ":w запазва само целия файл; диапазони от редове и имена на файлове не се поддържат",
+     "saveAbortedMessage": "Операцията за запазване беше прекратена. Активният файл на приложението ({activeFile}) не съвпада с файла, който се опитвате да запазите ({tryingToSave}).",
+     "splitView": "Разделен изглед",
+     "exitSplitView": "Изход от разделен изглед",
+diff --git a/frontend/src/i18n/locales/cz.json b/frontend/src/i18n/locales/cz.json
+index cffb2a108..a38b28fa5 100644
+--- a/frontend/src/i18n/locales/cz.json
++++ b/frontend/src/i18n/locales/cz.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "Když je tato možnost povolena, plovoucí pole automatického doplňování se objeví automaticky při psaní"
+     },
+     "uninitialized": "Nepodařilo se inicializovat editor. Obnovte stránku.",
++    "vimWriteUnsupported": ":w ukládá pouze celý soubor; rozsahy řádků a názvy souborů nejsou podporovány",
+     "saveAbortedMessage": "Ukládání bylo přerušeno. Aktivní soubor aplikace ({activeFile}) se neshoduje se souborem, který se pokoušíte uložit ({tryingToSave}).",
+     "splitView": "Rozdělené zobrazení",
+     "exitSplitView": "Ukončit rozdělené zobrazení",
+diff --git a/frontend/src/i18n/locales/de.json b/frontend/src/i18n/locales/de.json
+index 3df9f0209..d19710198 100644
+--- a/frontend/src/i18n/locales/de.json
++++ b/frontend/src/i18n/locales/de.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "Wenn dies aktiviert ist, erscheint das schwebende Autovervollständigungsfeld automatisch während der Eingabe"
+     },
+     "uninitialized": "Editor konnte nicht initialisiert werden. Bitte neu laden.",
++    "vimWriteUnsupported": ":w speichert nur die ganze Datei; Zeilenbereiche und Dateinamen werden nicht unterstützt",
+     "saveAbortedMessage": "Speichervorgang abgebrochen. Die aktive Datei ({activeFile}) stimmt nicht mit der zu speichernden Datei ({tryingToSave}) überein.",
+     "splitView": "Geteilte Ansicht",
+     "exitSplitView": "Geteilte Ansicht beenden",
+diff --git a/frontend/src/i18n/locales/el.json b/frontend/src/i18n/locales/el.json
+index e45974122..5358a12f9 100644
+--- a/frontend/src/i18n/locales/el.json
++++ b/frontend/src/i18n/locales/el.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "Όταν είναι ενεργοποιημένο, το αιωρούμενο πλαίσιο αυτόματης συμπλήρωσης θα εμφανίζεται αυτόματα καθώς πληκτρολογείτε"
+     },
+     "uninitialized": "Απέτυχε η αρχικοποίηση του επεξεργαστή. Παρακαλώ φορτώστε ξανά.",
++    "vimWriteUnsupported": "Το :w αποθηκεύει μόνο ολόκληρο το αρχείο· εύρη γραμμών και ονόματα αρχείων δεν υποστηρίζονται",
+     "saveAbortedMessage": "Η λειτουργία αποθήκευσης ακυρώθηκε. Το ενεργό αρχείο της εφαρμογής ({activeFile}) δεν ταιριάζει με το αρχείο που προσπαθείτε να αποθηκεύσετε ({tryingToSave}).",
+     "splitView": "Διαχωρισμένη προβολή",
+     "exitSplitView": "Έξοδος από τη διαχωρισμένη προβολή",
+diff --git a/frontend/src/i18n/locales/en.json b/frontend/src/i18n/locales/en.json
+index bde715350..c4df00b7b 100644
+--- a/frontend/src/i18n/locales/en.json
++++ b/frontend/src/i18n/locales/en.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "When this is enabled, the floating autocompletion box will appear automatically as you type"
+     },
+     "uninitialized": "Failed to initialize the editor. Please reload.",
++    "vimWriteUnsupported": ":w only saves the whole file; line ranges and file names aren't supported",
+     "saveAbortedMessage": "Save operation aborted. The application's active file ({activeFile}) does not match the file you are trying to save ({tryingToSave}).",
+     "splitView": "Split view",
+     "exitSplitView": "Exit split view",
+diff --git a/frontend/src/i18n/locales/es.json b/frontend/src/i18n/locales/es.json
+index 6934542c7..e04d4222c 100644
+--- a/frontend/src/i18n/locales/es.json
++++ b/frontend/src/i18n/locales/es.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "Cuando lo activas, aparecerá un cuadro flotante automáticamente mientras escribes"
+     },
+     "uninitialized": "Error al inicializar el editor. Por favor, recargue.",
++    "vimWriteUnsupported": ":w solo guarda el archivo completo; no se admiten rangos de líneas ni nombres de archivo",
+     "saveAbortedMessage": "Operación de guardado cancelada. El archivo activo de la aplicación ({activeFile}) no coincide con el archivo que intenta guardar ({tryingToSave}).",
+     "splitView": "Vista dividida",
+     "exitSplitView": "Salir de la vista dividida",
+diff --git a/frontend/src/i18n/locales/eu.json b/frontend/src/i18n/locales/eu.json
+index ec22bc749..8c19bc21c 100644
+--- a/frontend/src/i18n/locales/eu.json
++++ b/frontend/src/i18n/locales/eu.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "Gaituta dagoenean, osatze automatikoaren koadro gainerakorra automatikoki agertuko da idatzi ahala"
+     },
+     "uninitialized": "Ezin izan da editorea hasieratu. Kargatu berriro.",
++    "vimWriteUnsupported": ":w-k fitxategi osoa soilik gordetzen du; ez dira onartzen lerro-tarteak eta fitxategi-izenak",
+     "saveAbortedMessage": "Gordetzea bertan behera utzi da. Aplikazioaren fitxategi aktiboa ({activeFile}) ez dator bat gorde nahi duzun fitxategiarekin ({tryingToSave}).",
+     "splitView": "Ikuspegi zatitua",
+     "exitSplitView": "Irten ikuspegi zatitutik",
+diff --git a/frontend/src/i18n/locales/fi.json b/frontend/src/i18n/locales/fi.json
+index 17a2fa763..c29afca19 100644
+--- a/frontend/src/i18n/locales/fi.json
++++ b/frontend/src/i18n/locales/fi.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "Näytä täydennysehdotusten ponnahdusikkuna automaattisesti kirjoitettaessa."
+     },
+     "uninitialized": "Muokkaimen käynnistäminen epäonnistui. Lataa sivu uudelleen.",
++    "vimWriteUnsupported": ":w tallentaa vain koko tiedoston; rivialueita ja tiedostonimiä ei tueta",
+     "saveAbortedMessage": "Tallennus keskeytettiin. Sovelluksessa aktiivinen tiedosto ({activeFile}) ei ole sama kuin tallennettava tiedosto ({tryingToSave}).",
+     "splitView": "Jaettu näkymä",
+     "exitSplitView": "Poistu jaetusta näkymästä",
+diff --git a/frontend/src/i18n/locales/fr.json b/frontend/src/i18n/locales/fr.json
+index ea3fb4326..0795a4ba6 100644
+--- a/frontend/src/i18n/locales/fr.json
++++ b/frontend/src/i18n/locales/fr.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "Lorsque cette option est activée, la boîte d'autocomplétion flottante apparaîtra automatiquement au fur et à mesure que vous tapez"
+     },
+     "uninitialized": "Échec de l'initialisation de l'éditeur. Veuillez recharger.",
++    "vimWriteUnsupported": ":w enregistre uniquement le fichier entier ; les plages de lignes et les noms de fichiers ne sont pas pris en charge",
+     "saveAbortedMessage": "Opération de sauvegarde annulée. Le fichier actif de l'application ({activeFile}) ne correspond pas au fichier que vous essayez de sauvegarder ({tryingToSave}).",
+     "splitView": "Vue divisée",
+     "exitSplitView": "Quitter la vue divisée",
+diff --git a/frontend/src/i18n/locales/he.json b/frontend/src/i18n/locales/he.json
+index 6f1e873bd..de934dd1f 100644
+--- a/frontend/src/i18n/locales/he.json
++++ b/frontend/src/i18n/locales/he.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "כאשר זה מופעל, תיבת ההשלמה האוטומטית הצפה תופיע אוטומטית תוך כדי הקלדה"
+     },
+     "uninitialized": "אתחול העורך נכשל. אנא טען מחדש.",
++    "vimWriteUnsupported": ":w שומר רק את הקובץ כולו; טווחי שורות ושמות קבצים אינם נתמכים",
+     "saveAbortedMessage": "פעולת השמירה בוטלה. הקובץ הפעיל של האפליקציה ({activeFile}) אינו תואם לקובץ שאתה מנסה לשמור ({tryingToSave}).",
+     "splitView": "תצוגה מפוצלת",
+     "exitSplitView": "יציאה מתצוגה מפוצלת",
+diff --git a/frontend/src/i18n/locales/hu.json b/frontend/src/i18n/locales/hu.json
+index f20528de6..17cc09305 100644
+--- a/frontend/src/i18n/locales/hu.json
++++ b/frontend/src/i18n/locales/hu.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "Ha ez engedélyezve van, a lebegő automatikus kiegészítő doboz automatikusan megjelenik gépelés közben"
+     },
+     "uninitialized": "A szerkesztő inicializálása nem sikerült. Kérjük, töltse újra.",
++    "vimWriteUnsupported": "A :w csak a teljes fájlt menti; sortartományok és fájlnevek nem támogatottak",
+     "saveAbortedMessage": "A mentési művelet megszakadt. Az alkalmazás aktív fájlja ({activeFile}) nem egyezik a menteni kívánt fájllal ({tryingToSave}).",
+     "splitView": "Megosztott nézet",
+     "exitSplitView": "Kilépés a megosztott nézetből",
+diff --git a/frontend/src/i18n/locales/it.json b/frontend/src/i18n/locales/it.json
+index 2fb01ec1f..de23d0f21 100644
+--- a/frontend/src/i18n/locales/it.json
++++ b/frontend/src/i18n/locales/it.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "Quando è abilitato, la casella di completamento automatico flottante apparirà automaticamente mentre digiti"
+     },
+     "uninitialized": "Impossibile inizializzare l'editor. Ricaricare.",
++    "vimWriteUnsupported": ":w salva solo l'intero file; intervalli di righe e nomi di file non sono supportati",
+     "saveAbortedMessage": "Operazione di salvataggio annullata. Il file attivo dell'applicazione ({activeFile}) non corrisponde al file che si sta tentando di salvare ({tryingToSave}).",
+     "splitView": "Vista divisa",
+     "exitSplitView": "Esci dalla vista divisa",
+diff --git a/frontend/src/i18n/locales/ja.json b/frontend/src/i18n/locales/ja.json
+index 4c3617386..ba51808a1 100644
+--- a/frontend/src/i18n/locales/ja.json
++++ b/frontend/src/i18n/locales/ja.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "これが有効な場合、入力中にフローティング自動補完ボックスが自動的に表示されます"
+     },
+     "uninitialized": "エディターの初期化に失敗しました。再読み込みしてください。",
++    "vimWriteUnsupported": ":w はファイル全体の保存のみ対応しています。行範囲やファイル名の指定には対応していません",
+     "saveAbortedMessage": "保存操作が中止されました。アプリケーションのアクティブファイル ({activeFile}) が保存しようとしているファイル ({tryingToSave}) と一致しません。",
+     "splitView": "分割ビュー",
+     "exitSplitView": "分割ビューを終了",
+diff --git a/frontend/src/i18n/locales/ko.json b/frontend/src/i18n/locales/ko.json
+index 32126b795..e75a66426 100644
+--- a/frontend/src/i18n/locales/ko.json
++++ b/frontend/src/i18n/locales/ko.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "이것이 활성화되면 입력할 때 떠 있는 자동 완성 상자가 자동으로 나타납니다"
+     },
+     "uninitialized": "편집기 초기화에 실패했습니다. 다시 로드해주세요.",
++    "vimWriteUnsupported": ":w는 파일 전체 저장만 지원합니다. 줄 범위와 파일 이름은 지원되지 않습니다",
+     "saveAbortedMessage": "저장 작업이 중단되었습니다. 애플리케이션의 활성 파일({activeFile})이 저장하려는 파일({tryingToSave})과 일치하지 않습니다.",
+     "splitView": "분할 보기",
+     "exitSplitView": "분할 보기 종료",
+diff --git a/frontend/src/i18n/locales/nl-be.json b/frontend/src/i18n/locales/nl-be.json
+index 6bc2c483c..c9a95aef2 100644
+--- a/frontend/src/i18n/locales/nl-be.json
++++ b/frontend/src/i18n/locales/nl-be.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "Wanneer dit is ingeschakeld, verschijnt het zwevende automatische aanvullingsvak automatisch tijdens het typen"
+     },
+     "uninitialized": "Kan editor niet initialiseren. Herlaad de pagina.",
++    "vimWriteUnsupported": ":w slaat alleen het hele bestand op; regelbereiken en bestandsnamen worden niet ondersteund",
+     "saveAbortedMessage": "Opslagactie geannuleerd. Het actieve bestand van de applicatie ({activeFile}) komt niet overeen met het bestand dat u probeert op te slaan ({tryingToSave}).",
+     "splitView": "Gesplitste weergave",
+     "exitSplitView": "Gesplitste weergave afsluiten",
+diff --git a/frontend/src/i18n/locales/nl.json b/frontend/src/i18n/locales/nl.json
+index 51f23af78..3707cc00f 100644
+--- a/frontend/src/i18n/locales/nl.json
++++ b/frontend/src/i18n/locales/nl.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "Wanneer dit is ingeschakeld, verschijnt het zwevende automatische aanvullingsvak automatisch tijdens het typen"
+     },
+     "uninitialized": "Kan editor niet initialiseren. Herlaad de pagina.",
++    "vimWriteUnsupported": ":w slaat alleen het hele bestand op; regelbereiken en bestandsnamen worden niet ondersteund",
+     "saveAbortedMessage": "Opslagactie geannuleerd. Het actieve bestand van de applicatie ({activeFile}) komt niet overeen met het bestand dat u probeert op te slaan ({tryingToSave}).",
+     "splitView": "Gesplitste weergave",
+     "exitSplitView": "Gesplitste weergave afsluiten",
+diff --git a/frontend/src/i18n/locales/pl.json b/frontend/src/i18n/locales/pl.json
+index 047d40dc5..4ba968a4a 100644
+--- a/frontend/src/i18n/locales/pl.json
++++ b/frontend/src/i18n/locales/pl.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "Gdy jest włączone, pływające pole autouzupełniania pojawi się automatycznie podczas pisania"
+     },
+     "uninitialized": "Nie udało się zainicjować edytora. Proszę przeładować.",
++    "vimWriteUnsupported": ":w zapisuje tylko cały plik; zakresy wierszy i nazwy plików nie są obsługiwane",
+     "saveAbortedMessage": "Operacja zapisu została przerwana. Aktywny plik aplikacji ({activeFile}) nie pasuje do pliku, który próbujesz zapisać ({tryingToSave}).",
+     "splitView": "Widok podzielony",
+     "exitSplitView": "Zakończ widok podzielony",
+diff --git a/frontend/src/i18n/locales/pt-br.json b/frontend/src/i18n/locales/pt-br.json
+index bc74b841e..c1569901d 100644
+--- a/frontend/src/i18n/locales/pt-br.json
++++ b/frontend/src/i18n/locales/pt-br.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "Quando isto está ativado, a caixa flutuante de preenchimento automático aparecerá automaticamente enquanto você digita"
+     },
+     "uninitialized": "Falha ao inicializar o editor. Por favor, recarregue.",
++    "vimWriteUnsupported": ":w salva apenas o arquivo inteiro; intervalos de linhas e nomes de arquivo não são suportados",
+     "saveAbortedMessage": "Operação de salvamento cancelada. O arquivo ativo do aplicativo ({activeFile}) não corresponde ao arquivo que você está tentando salvar ({tryingToSave}).",
+     "splitView": "Visualização dividida",
+     "exitSplitView": "Sair da visualização dividida",
+diff --git a/frontend/src/i18n/locales/pt.json b/frontend/src/i18n/locales/pt.json
+index 9592860d4..f7e9dac4b 100644
+--- a/frontend/src/i18n/locales/pt.json
++++ b/frontend/src/i18n/locales/pt.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "Quando isto está ativado, a caixa flutuante de preenchimento automático aparecerá automaticamente enquanto escreve"
+     },
+     "uninitialized": "Falha ao inicializar o editor. Por favor, recarregue.",
++    "vimWriteUnsupported": ":w guarda apenas o ficheiro inteiro; intervalos de linhas e nomes de ficheiro não são suportados",
+     "saveAbortedMessage": "Operação de gravação cancelada. O ficheiro ativo da aplicação ({activeFile}) não corresponde ao ficheiro que está a tentar gravar ({tryingToSave}).",
+     "splitView": "Vista dividida",
+     "exitSplitView": "Sair da vista dividida",
+diff --git a/frontend/src/i18n/locales/ro.json b/frontend/src/i18n/locales/ro.json
+index 6b898fc18..b95ccc24c 100644
+--- a/frontend/src/i18n/locales/ro.json
++++ b/frontend/src/i18n/locales/ro.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "Când este activat, caseta flotantă de completare automată va apărea automat în timp ce tastați"
+     },
+     "uninitialized": "Nu s-a putut inițializa editorul. Vă rugăm să reîncărcați.",
++    "vimWriteUnsupported": ":w salvează doar întregul fișier; intervalele de linii și numele de fișiere nu sunt acceptate",
+     "saveAbortedMessage": "Operațiunea de salvare a fost anulată. Fișierul activ al aplicației ({activeFile}) nu corespunde fișierului pe care încercați să îl salvați ({tryingToSave}).",
+     "splitView": "Vizualizare divizată",
+     "exitSplitView": "Ieșire din vizualizarea divizată",
+diff --git a/frontend/src/i18n/locales/ru.json b/frontend/src/i18n/locales/ru.json
+index 62cc590a3..795d9a3cb 100644
+--- a/frontend/src/i18n/locales/ru.json
++++ b/frontend/src/i18n/locales/ru.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "Когда это включено, всплывающее окно автодополнения будет появляться автоматически во время ввода"
+     },
+     "uninitialized": "Не удалось инициализировать редактор. Пожалуйста, перезагрузите.",
++    "vimWriteUnsupported": ":w сохраняет только весь файл; диапазоны строк и имена файлов не поддерживаются",
+     "saveAbortedMessage": "Операция сохранения отменена. Активный файл приложения ({activeFile}) не соответствует файлу, который вы пытаетесь сохранить ({tryingToSave}).",
+     "splitView": "Разделённый просмотр",
+     "exitSplitView": "Выйти из разделённого просмотра",
+diff --git a/frontend/src/i18n/locales/sk.json b/frontend/src/i18n/locales/sk.json
+index aee56a775..123b39fe4 100644
+--- a/frontend/src/i18n/locales/sk.json
++++ b/frontend/src/i18n/locales/sk.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "Keď je táto možnosť povolená, plávajúce pole automatického dopĺňania sa zobrazí automaticky počas písania"
+     },
+     "uninitialized": "Nepodarilo sa inicializovať editor. Obnovte stránku.",
++    "vimWriteUnsupported": ":w ukladá iba celý súbor; rozsahy riadkov a názvy súborov nie sú podporované",
+     "saveAbortedMessage": "Ukladanie bolo prerušené. Aktívny súbor aplikácie ({activeFile}) sa nezhoduje so súborom, ktorý sa pokúšate uložiť ({tryingToSave}).",
+     "splitView": "Rozdelené zobrazenie",
+     "exitSplitView": "Ukončiť rozdelené zobrazenie",
+diff --git a/frontend/src/i18n/locales/sv-se.json b/frontend/src/i18n/locales/sv-se.json
+index e6241e71d..703dc0cc9 100644
+--- a/frontend/src/i18n/locales/sv-se.json
++++ b/frontend/src/i18n/locales/sv-se.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "Visa kompletteringsförslag automatiskt medan du skriver."
+     },
+     "uninitialized": "Det gick inte att starta redigeraren. Ladda om sidan.",
++    "vimWriteUnsupported": ":w sparar bara hela filen; radintervall och filnamn stöds inte",
+     "saveAbortedMessage": "Filen sparades inte. Den aktiva filen ({activeFile}) är en annan än den du försöker spara ({tryingToSave}).",
+     "splitView": "Delad vy",
+     "exitSplitView": "Avsluta delad vy",
+diff --git a/frontend/src/i18n/locales/tr.json b/frontend/src/i18n/locales/tr.json
+index ea07b1b41..55893a869 100644
+--- a/frontend/src/i18n/locales/tr.json
++++ b/frontend/src/i18n/locales/tr.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "Bu etkinleştirildiğinde, yazarken yüzen otomatik tamamlama kutusu otomatik olarak görünecektir"
+     },
+     "uninitialized": "Düzenleyici başlatılamadı. Lütfen yeniden yükleyin.",
++    "vimWriteUnsupported": ":w yalnızca dosyanın tamamını kaydeder; satır aralıkları ve dosya adları desteklenmez",
+     "saveAbortedMessage": "Kaydetme işlemi iptal edildi. Uygulamanın aktif dosyası ({activeFile}) kaydetmeye çalıştığınız dosyayla ({tryingToSave}) eşleşmiyor.",
+     "splitView": "Bölünmüş görünüm",
+     "exitSplitView": "Bölünmüş görünümden çık",
+diff --git a/frontend/src/i18n/locales/ua.json b/frontend/src/i18n/locales/ua.json
+index 9cafeb4ae..2c3879564 100644
+--- a/frontend/src/i18n/locales/ua.json
++++ b/frontend/src/i18n/locales/ua.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "Коли це ввімкнено, плаваюче вікно автодоповнення з'являтиметься автоматично під час введення"
+     },
+     "uninitialized": "Не вдалося ініціалізувати редактор. Будь ласка, перезавантажте.",
++    "vimWriteUnsupported": ":w зберігає лише весь файл; діапазони рядків та імена файлів не підтримуються",
+     "saveAbortedMessage": "Операцію збереження скасовано. Активний файл застосунку ({activeFile}) не відповідає файлу, який ви намагаєтеся зберегти ({tryingToSave}).",
+     "splitView": "Розділений перегляд",
+     "exitSplitView": "Вийти з розділеного перегляду",
+diff --git a/frontend/src/i18n/locales/zh-cn.json b/frontend/src/i18n/locales/zh-cn.json
+index bd32c8875..91ca97851 100644
+--- a/frontend/src/i18n/locales/zh-cn.json
++++ b/frontend/src/i18n/locales/zh-cn.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "启用后，浮动自动补全框将在您输入时自动出现"
+     },
+     "uninitialized": "初始化编辑器失败。请重新加载。",
++    "vimWriteUnsupported": ":w 只能保存整个文件，不支持行范围和文件名",
+     "saveAbortedMessage": "保存操作已中止。应用程序的活动文件 ({activeFile}) 与您尝试保存的文件 ({tryingToSave}) 不匹配。",
+     "splitView": "拆分视图",
+     "exitSplitView": "退出拆分视图",
+diff --git a/frontend/src/i18n/locales/zh-tw.json b/frontend/src/i18n/locales/zh-tw.json
+index 0b4a970b7..cd07ffd7d 100644
+--- a/frontend/src/i18n/locales/zh-tw.json
++++ b/frontend/src/i18n/locales/zh-tw.json
+@@ -971,6 +971,7 @@
+       "liveAutocompletionDescription": "啟用後，浮動自動補全方塊將在您輸入時自動出現"
+     },
+     "uninitialized": "編輯器初始化失敗。請重新載入。",
++    "vimWriteUnsupported": ":w 只能儲存整個檔案，不支援行範圍和檔案名稱",
+     "saveAbortedMessage": "儲存作業已中止。應用程式目前的作用中檔案 ({activeFile}) 與要儲存的檔案 ({tryingToSave}) 不一致。",
+     "splitView": "分屏視圖",
+     "exitSplitView": "退出分屏檢視",
+diff --git a/frontend/src/i18n/messages.generated.ts b/frontend/src/i18n/messages.generated.ts
+index 32579ddba..c3afc673d 100644
+--- a/frontend/src/i18n/messages.generated.ts
++++ b/frontend/src/i18n/messages.generated.ts
+@@ -910,6 +910,7 @@ export interface MessageParams {
+   "editor.settings.liveAutocompletion": never;
+   "editor.settings.liveAutocompletionDescription": never;
+   "editor.uninitialized": never;
++  "editor.vimWriteUnsupported": never;
+   "editor.saveAbortedMessage": "activeFile" | "tryingToSave";
+   "editor.splitView": never;
+   "editor.exitSplitView": never;
+diff --git a/frontend/src/store/mutations.ts b/frontend/src/store/mutations.ts
+index 8041226a4..72d1a83b2 100644
+--- a/frontend/src/store/mutations.ts
++++ b/frontend/src/store/mutations.ts
+@@ -197,6 +197,10 @@ export const mutations = {
+     if (value === state.editor.jsonFormatted) return;
+     state.editor.jsonFormatted = value;
+   },
++  setEditorVimMode: (mode: string | null) => {
++    if (mode === state.editor.vimMode) return;
++    state.editor.vimMode = mode;
++  },
+   setEditorStats: (stats: StoreState['editor']['stats']) => {
+     if (JSON.stringify(state.editor.stats) === JSON.stringify(stats)) return;
+     state.editor.stats = stats;
+diff --git a/frontend/src/store/state.ts b/frontend/src/store/state.ts
+index f51b43756..c4041bf3a 100644
+--- a/frontend/src/store/state.ts
++++ b/frontend/src/store/state.ts
+@@ -46,6 +46,7 @@ export const state: StoreState = reactive({
+     dirty: false,
+     saveHandler: null,
+     jsonFormatted: false,
++    vimMode: null,
+     stats: {
+       lines: 0,
+       words: 0,
+diff --git a/frontend/src/store/types.ts b/frontend/src/store/types.ts
+index 912bf7677..f6d2c24a9 100644
+--- a/frontend/src/store/types.ts
++++ b/frontend/src/store/types.ts
+@@ -443,6 +443,8 @@ export interface StoreState {
+     dirty: boolean;
+     saveHandler: (() => Promise<void>) | null;
+     jsonFormatted: boolean;
++    /** Vim mode shown in the status bar (e.g. "NORMAL"); null unless the editor uses vim keys */
++    vimMode: string | null;
+     stats: {
+       lines: number | null;
+       words: number | null;
+diff --git a/frontend/src/views/files/Editor.vue b/frontend/src/views/files/Editor.vue
+index 479c46354..065cb8e87 100644
+--- a/frontend/src/views/files/Editor.vue
++++ b/frontend/src/views/files/Editor.vue
+@@ -85,6 +85,7 @@ let statsUpdateTimer: ReturnType<typeof setTimeout> | null = null; // throttle s
+ let currentReqPath: string | null = null; // Track current path for transition detection
+ let navigationGuard: (() => void) | null = null; // Navigation guard to prevent navigation with unsaved changes
+ let isPromptOpen = false; // Track if prompt is currently open for avoid navigation
++let isUnmounting = false; // Set once the component starts unmounting
+ let pendingNavigation: RouteLocationNormalized | null = null; // Store pending navigation while prompt is open
+ let viewerResizeObserver: ResizeObserver | null = null;
+ 
+@@ -402,6 +403,16 @@ function initializeEditor(initialScrollRatio: number = state.editor.scrollRatio)
+     savedContent = editorContent.value;
+     editorInstance.session.getUndoManager().reset(); // To avoid redo to an empty file on fresh mount
+     editorInstance.commands.removeCommand("showSettingsMenu");
++    if (!props.viewerMode) {
++      // No key binding (keyEvent already handles Ctrl+S); this is what vim's :w runs.
++      editorInstance.commands.addCommand({
++        name: "save",
++        exec: () => { void toolbar.value?.save(); },
++      });
++    }
++    // Vim's mode changes (and pending keys like "2d") are announced as changeStatus
++    editorInstance.on('changeStatus', updateVimMode);
++    onKeybindingSet(editorConfig.keybinding);
+ 
+     editorInstance.on('change', () => {
+       if (editor.value !== editorInstance) return;
+@@ -441,6 +452,71 @@ function initializeEditor(initialScrollRatio: number = state.editor.scrollRatio)
+   }
+ }
+ 
++type VimCodeMirror = {
++  ace: Ace.Editor;
++  openNotification?: (message: HTMLElement, options: { bottom: boolean; duration: number }) => void;
++};
++type VimExParams = { line?: number; argString?: string };
++type VimModule = {
++  Vim?: {
++    defineEx: (name: string, prefix: string, fn: (cm: VimCodeMirror, params: VimExParams) => void) => void;
++  };
++};
++
++const VIM_KEYBINDING = "ace/keyboard/vim";
++
++// Ace's vim mode defines :w as a stub that only logs "not implemented"; this saves instead,
++// through the editor's "save" command (only registered outside viewer mode). Writing a line
++// range or to another file name isn't supported, so those are refused rather than saving the
++// whole file over the open one.
++function vimWrite(cm: VimCodeMirror, params: VimExParams) {
++  const arg = (params.argString ?? "").trim();
++  if (params.line !== undefined || (arg !== "" && arg !== "!")) {
++    const message = document.createElement("span");
++    message.style.color = "red";
++    message.textContent = t("editor.vimWriteUnsupported");
++    cm.openNotification?.(message, { bottom: true, duration: 5000 });
++    return;
++  }
++  cm.ace.execCommand("save");
++}
++
++// Runs whenever the keybinding option is set. Ace loads the keymap asynchronously; this
++// callback runs after Ace's own, so the new keymap is attached by then.
++function onKeybindingSet(keybinding: string | null | undefined) {
++  if (!keybinding) {
++    updateVimMode();
++    return;
++  }
++  const instance = editor.value;
++  ace.config.loadModule(keybinding, (keymapModule: VimModule) => {
++    if (keybinding === VIM_KEYBINDING) {
++      keymapModule.Vim?.defineEx("write", "w", vimWrite);
++    }
++    // A keymap that finishes loading after this editor has closed or been replaced
++    // mustn't touch the status of whichever editor is open now
++    if (isUnmounting || editor.value !== instance) return;
++    updateVimMode();
++  });
++}
++
++function updateVimMode() {
++  // The status bar belongs to the file being edited, not to embedded viewer-mode editors
++  // (e.g. the YAML panel in a prompt) that can be open on top of it.
++  if (props.viewerMode) return;
++  const instance = editor.value;
++  const handler = instance?.getKeyboardHandler() as { $id?: string } | undefined;
++  if (!instance || handler?.$id !== VIM_KEYBINDING) {
++    mutations.setEditorVimMode(null);
++    return;
++  }
++  // "INSERT", "VISUAL [LINE|BLOCK]", or "" for normal mode, followed by any pending keys
++  const status = instance.keyBinding.getStatusText();
++  mutations.setEditorVimMode(
++    /^(INSERT|VISUAL)/.test(status) ? status : `NORMAL${status ? ` ${status}` : ""}`
++  );
++}
++
+ function getValue(): string {
+   return editor.value?.getValue() ?? editorContent.value;
+ }
+@@ -684,6 +760,7 @@ function applyAceOptions(cfg: Omit<EditorConfig, "wrapEditorContent"> = editorCo
+   if (!editor.value) return;
+   const wasRelative = editor.value.getOption('relativeLineNumbers');
+   editor.value.setOption('keyboardHandler', cfg.keybinding || null);
++  onKeybindingSet(cfg.keybinding);
+   editor.value.setOption('tabSize', cfg.tabSize);
+   editor.value.setOption('scrollPastEnd', cfg.overscroll);
+   editor.value.session.setOption('wrapMethod', WRAP_METHODS[cfg.wrapIndent]);
+@@ -746,6 +823,7 @@ onMounted(async () => {
+ });
+ 
+ onBeforeUnmount(() => {
++  isUnmounting = true;
+   if (saveUnlockTimer) {
+     clearTimeout(saveUnlockTimer);
+     saveUnlockTimer = null;
+@@ -774,6 +852,7 @@ onBeforeUnmount(() => {
+   mutations.setEditorDirty(false);
+   mutations.setEditorSaveHandler(null);
+   mutations.setEditorStats({ lines: 0, words: 0, chars: 0 });
++  if (!props.viewerMode) mutations.setEditorVimMode(null);
+ });
+ 
+ onUnmounted(() => {

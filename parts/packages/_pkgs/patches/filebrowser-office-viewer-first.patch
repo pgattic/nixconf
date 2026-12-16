@@ -187,7 +187,7 @@ index 22f525468..44ff95fc8 100644
    search:
      disableOptions: false                 # disable the search options in the search bar
 diff --git a/frontend/src/components/ContextMenu.vue b/frontend/src/components/ContextMenu.vue
-index 141ade5d4..4a09df921 100644
+index 141ade5d4..9b771792a 100644
 --- a/frontend/src/components/ContextMenu.vue
 +++ b/frontend/src/components/ContextMenu.vue
 @@ -121,6 +121,7 @@ import type { FileListItem, ReqObject } from "@/store/types.ts";
@@ -198,7 +198,7 @@ index 141ade5d4..4a09df921 100644
  import { copyToClipboard } from "@/utils/clipboard.js";
  import downloadFiles from "@/utils/download.js";
  import { canNativeShare, nativeShareFile } from "@/utils/nativeShare.js";
-@@ -463,7 +464,15 @@ const showEditButton = computed(() => {
+@@ -463,7 +464,16 @@ const showEditButton = computed(() => {
    if (getters.isSplitViewActive() || getters.currentView() === "editor") return false;
    const allowEdit =
      permissions.value.modify || (getters.isShare() && state.shareInfo?.allowModify);
@@ -210,7 +210,8 @@ index 141ade5d4..4a09df921 100644
 +  return (
 +    isPreview.value &&
 +    !isEmbeddedEditorView(getters.currentView()) &&
-+    getters.hasOfficeEditor(state.req)
++    getters.hasOfficeEditor(state.req) &&
++    !getters.viewingDisabled(state.req.name ?? "")
 +  );
  });
  
@@ -867,10 +868,18 @@ index 705f0eae0..32579ddba 100644
    "profileSettings.deleteAfterArchiveDescription": never;
    "profileSettings.defaultViewMode": never;
 diff --git a/frontend/src/store/getters.ts b/frontend/src/store/getters.ts
-index e86dd0013..da3728316 100644
+index e86dd0013..4a72f7832 100644
 --- a/frontend/src/store/getters.ts
 +++ b/frontend/src/store/getters.ts
-@@ -450,8 +450,9 @@ export const getters = {
+@@ -443,15 +443,15 @@ export const getters = {
+ 
+     if (state.req.type !== undefined) {
+       const reqName = state.req.name ?? "";
+-      const ext = `.${reqName.split(".").pop()?.toLowerCase() ?? ""}`;
+-      if (state.user.disableViewingExt?.includes(ext)) return 'preview';
++      if (getters.viewingDisabled(reqName)) return 'preview';
+       if (state.req.type === 'directory') {
+         // ?slideshow=1 on a folder shows the fullscreen slideshow view.
          const query = state.route?.query as Record<string, string | undefined> | undefined;
          return query?.slideshow === '1' ? 'slideshow' : 'listingView';
        }
@@ -882,7 +891,7 @@ index e86dd0013..da3728316 100644
        if (getTypeInfo(state.req.type).simpleType === '3d-model') return 'threeJsViewer';
  
        if ('content' in state.req && isRichTextPreviewMimeType(state.req.type)) {
-@@ -472,6 +473,10 @@ export const getters = {
+@@ -472,6 +472,10 @@ export const getters = {
          return 'markdownViewer';
        }
  
@@ -893,7 +902,7 @@ index e86dd0013..da3728316 100644
        if ('content' in state.req) return 'editor';
        if (state.req.type.startsWith('application/epub')) return 'epubViewer';
        if (state.req.type.startsWith('application/vnd.openxmlformats-officedocument.wordprocessingml.document')) return 'docViewer';
-@@ -598,6 +603,16 @@ export const getters = {
+@@ -598,6 +602,22 @@ export const getters = {
      if (!Object.hasOwn(extensions, ext)) return false
      return !getters.officeViewingDisabled(name)
    },
@@ -907,10 +916,16 @@ index e86dd0013..da3728316 100644
 +  // officeViewerFirst: the user prefers to open office files in the built-in
 +  // viewer; "#edit" in the URL (the Edit action) still opens the editor.
 +  officeViewerFirst: () => !!state.user?.preferViewerForOffice && window.location.hash !== '#edit',
++  // viewingDisabled: the user's disableViewingExt lists this file's type, so it always
++  // opens in the plain preview (no viewer or editor, "#edit" included).
++  viewingDisabled: (filename: string) => {
++    const ext = `.${filename.split(".").pop()?.toLowerCase() ?? ""}`;
++    return !!state.user?.disableViewingExt?.includes(ext);
++  },
    officeViewingDisabled: (filename: string) => {
      const ext = ` ${getFileExtension(filename)}`;
      const disabledList = state.user.disableOnlyOfficeExt || ''
-@@ -614,8 +629,7 @@ export const getters = {
+@@ -614,8 +634,7 @@ export const getters = {
    },
    shouldFetchFileContent: (fileInfo: { name: string; source?: string; onlyOfficeId?: string }) => {
      if (getters.fileViewingDisabled(fileInfo.name)) return false
@@ -920,7 +935,7 @@ index e86dd0013..da3728316 100644
      if (!getters.sourcePermissions(fileInfo.source).download) return false
      return true
    },
-@@ -665,6 +679,7 @@ export const getters = {
+@@ -665,6 +684,7 @@ export const getters = {
        disablePreviewExt: "",
        preferEditorForMarkdown: false,
        preferEditorForHtml: false,
@@ -929,7 +944,7 @@ index e86dd0013..da3728316 100644
          maxConcurrent: 1,
          chunkSizeMb: 5,
 diff --git a/frontend/src/store/getters.wopi.test.js b/frontend/src/store/getters.wopi.test.js
-index 1fc90cc51..bf28698be 100644
+index 1fc90cc51..58be64520 100644
 --- a/frontend/src/store/getters.wopi.test.js
 +++ b/frontend/src/store/getters.wopi.test.js
 @@ -35,6 +35,7 @@ vi.mock('@/utils/object.js', () => ({
@@ -940,7 +955,7 @@ index 1fc90cc51..bf28698be 100644
  import { getters } from './getters.ts';
  
  describe('getters.isWopiFile', () => {
-@@ -76,3 +77,101 @@ describe('getters.isWopiFile', () => {
+@@ -76,3 +77,132 @@ describe('getters.isWopiFile', () => {
      expect(getters.isWopiFile('budget.xlsx')).toBe(false);
    });
  });
@@ -1040,6 +1055,37 @@ index 1fc90cc51..bf28698be 100644
 +  it('still opens other empty files in the text editor', () => {
 +    stateMock.req = { name: 'notes.txt', type: 'text/plain', size: 0, content: 'empty-file-x6OlSil' };
 +    expect(getters.currentView()).toBe('editor');
++  });
++});
++
++describe('getters.viewingDisabled', () => {
++  beforeEach(() => {
++    stateMock.user = { username: 'alice', disableViewingExt: '.docx .pdf' };
++    stateMock.navigation = { isTransitioning: false };
++  });
++
++  it('is true for a type the user disabled viewing for, in any case', () => {
++    expect(getters.viewingDisabled('report.docx')).toBe(true);
++    expect(getters.viewingDisabled('REPORT.DOCX')).toBe(true);
++  });
++
++  it('is false for other types', () => {
++    expect(getters.viewingDisabled('sheet.xlsx')).toBe(false);
++  });
++
++  it('keeps a disabled office type in the preview, even with #edit', () => {
++    stateMock.user = { ...stateMock.user, preferViewerForOffice: true };
++    stateMock.route = { path: '/files/srv/docs' };
++    globalVarsMock.officeProduct = 'collabora';
++    globalVarsMock.officeExtensions = { docx: 'edit' };
++    window.location.hash = '#edit';
++    stateMock.req = {
++      name: 'report.docx',
++      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
++      size: 1234,
++    };
++    expect(getters.currentView()).toBe('preview');
++    window.location.hash = '';
 +  });
 +});
 diff --git a/frontend/src/store/mutations.ts b/frontend/src/store/mutations.ts
