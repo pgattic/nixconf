@@ -43,12 +43,13 @@
           # self'.packages.horizon-launcher
           inputs.wasmcarts.packages.${system}.engine-linux
           inputs.nixpkgs-kopuz.legacyPackages.${system}.kopuz
+          # inputs.autolith.packages.${system}.default
           pkgs.signal-desktop
           pkgs.element-desktop
           pkgs.vesktop
           pkgs.whatsapp-electron
           (pkgs.prismlauncher.override {
-            jdks = [ pkgs.jdk21 ];
+            jdks = [ pkgs.jdk21 pkgs.jdk25 ];
           })
           pkgs.imv
         ];
@@ -63,6 +64,18 @@
             pkgs.cursor-cli
           ];
         };
+
+        # Autolith binary caches (from its flake's nixConfig)
+        # nix.settings = {
+        #   substituters = [
+        #     "https://symbolics.cachix.org"
+        #     "https://ci.chakany.systems/projects/autolith/nix-cache"
+        #   ];
+        #   trusted-public-keys = [
+        #     "symbolics.cachix.org-1:Wdgpxequ4fzP4FAckIf4MqMG9OpNxWz6CttNwiGf4AI="
+        #     "ci.chakany.systems-1:ddcAi38+Jg66LGr9n74yz4Qb5iBTRdBxMWk6exKKJyc="
+        #   ];
+        # };
 
         # Omarchy Mobile dev stuff
         virtualisation.docker.enable = true;

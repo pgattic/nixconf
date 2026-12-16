@@ -22,7 +22,7 @@
 let
   unwrapped = rustPlatform.buildRustPackage (finalAttrs: {
     pname = "horizon-launcher-unwrapped";
-    version = "0.2.57";
+    version = "0.2.87";
 
     __structuredAttrs = true;
 
@@ -38,18 +38,18 @@ let
       owner = "horizon-rust";
       repo = "horizon";
       tag = "launcher@${finalAttrs.version}";
-      hash = "sha256-DylT07dFbPdk4KggtJAdK5Z2wDQWOY7dsSM0OkLheTY=";
+      hash = "sha256-vOUyT+ujaEpHPUK7t8xICuXsIEoQv3ENxIp14m1tmaw=";
     };
 
     cargoRoot = "launcher";
     buildAndTestSubdir = "launcher";
 
-    cargoHash = "sha256-vDcISea/GEKmFQk8VyBbP079dYfJ4ElmwwW2mSsL8A0=";
+    cargoHash = "sha256-/G8XR0GHfeIeD0liU6XqfmimWF9gwJG6ftliyVu+6sY=";
 
     # Nix installs the desktop entries and icons. Do not create per-user copies
     # at startup; keep explicit desktop-entry commands available.
     postPatch = ''
-      substituteInPlace launcher/src/main.rs \
+      substituteInPlace launcher/src/launcher_setup.rs \
         --replace-fail 'let _ = horizon_launcher::desktop::repair(backend::exe_path());' \
           '// Desktop integration is provided by the Nix package.'
     '';
