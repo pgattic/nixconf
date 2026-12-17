@@ -3,6 +3,9 @@
     webuiPort = 6969;
     peerPort = 51413;
     lanCidr = "192.168.1.0/24";
+    # Home VPN clients (wireguard.nix). They reach the web UI at 192.168.1.2:6969 directly, which
+    # doesn't loop through the router like our domain names do, so they arrive from this subnet.
+    homeVpnCidr = "10.100.0.0/24";
     defaultDir = "${self.lib.server.paths.media}/default";
 
     qbUser = "qbittorrent";
@@ -49,7 +52,7 @@
     vpnNamespaces."wg" = {
       enable = true;
       wireguardConfigFile = config.age.secrets.mullvad-wg.path;
-      allowedIngress = [ lanCidr ];
+      allowedIngress = [ lanCidr homeVpnCidr ]; # also routes replies to them back out of the namespace
       portMappings = [
         { from = webuiPort; to = webuiPort; protocol = "tcp"; }
         { from = peerPort; to = peerPort; protocol = "both"; }
@@ -109,7 +112,7 @@
     ];
 
     networking.firewall.extraInputRules = ''
-      ip saddr ${lanCidr} tcp dport ${toString webuiPort} accept
+      ip saddr { ${lanCidr}, ${homeVpnCidr} } tcp dport ${toString webuiPort} accept
     '';
   };
 }

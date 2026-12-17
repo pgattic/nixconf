@@ -14,7 +14,9 @@ in {
   # Home VPN: away from home, devices tunnel ALL their traffic through this server and out of the
   # home network ("full tunnel"). Requests to our own sites then loop back through the router
   # exactly like at home (arriving from 192.168.1.1), so the LAN-only sites (copyparty, yubal,
-  # qBittorrent, Vaultwarden's admin page) work without changing their allow lists.
+  # Vaultwarden's admin page) work without changing their allow lists. Services reached at this
+  # server's own IP (qBittorrent's web UI, 192.168.1.2:6969) don't loop through the router: they see
+  # the device's VPN address (10.100.0.x), so they must allow that subnet too.
   #
   # Clients: Endpoint corlessfamily.net:51820, DNS = the router, AllowedIPs 0.0.0.0/0 and ::/0.
   # The tunnel has no IPv6, so routing ::/0 into it just stops IPv6 from leaking around it (apps
