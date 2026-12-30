@@ -52,18 +52,15 @@
             jdks = [ pkgs.jdk21 pkgs.jdk25 ];
           })
           pkgs.imv
+
+          pkgs.nix-tree
+          pkgs.gh
+          pkgs.codex
+          pkgs.claude-code
+          pkgs.cursor-cli
         ];
 
-        nixconf = {
-          desktop.activate-linux.enable = true;
-          terminal.apps = [
-            pkgs.nix-tree
-            pkgs.gh
-            pkgs.codex
-            pkgs.claude-code
-            pkgs.cursor-cli
-          ];
-        };
+        nixconf.desktop.activate-linux.enable = true;
 
         # Autolith binary caches (from its flake's nixConfig)
         # nix.settings = {

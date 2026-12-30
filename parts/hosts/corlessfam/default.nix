@@ -91,21 +91,21 @@
                 (key: ''restrict,command="${config.nix.package}/bin/nix-daemon --stdio" ${key}'')
                 self.lib.keys.builder;
             };
-            pgattic.openssh.authorizedKeys.keys = self.lib.keys.ssh;
+            pgattic = {
+              openssh.authorizedKeys.keys = self.lib.keys.ssh;
+              packages = [
+                pkgs.smartmontools # Used for hard drive SMART tests (`sudo smartctl -x /dev/sdX`)
+                # pkgs.waypipe
+                pkgs.codex
+                pkgs.claude-code
+                pkgs.herdr
+                pkgs.gh
+              ];
+            };
           };
         };
 
-        nixconf = {
-          desktop.enable = false;
-          terminal.apps = [
-            pkgs.smartmontools # Used for hard drive SMART tests (`sudo smartctl -x /dev/sdX`)
-            # pkgs.waypipe
-            pkgs.codex
-            pkgs.claude-code
-            pkgs.herdr
-            pkgs.gh
-          ];
-        };
+        nixconf.desktop.enable = false;
 
         services = {
           openssh = {

@@ -28,18 +28,15 @@
         users.users.pgattic.packages = [
           pkgs.signal-desktop
           pkgs.kicad
+
+          self'.packages.jujutsu
+          pkgs.gh
+          pkgs.claude-code
+          pkgs.cursor-cli
+          pkgs.nix-tree
         ];
 
-        nixconf = {
-          desktop.activate-linux.enable = true;
-          terminal.apps = [
-            self'.packages.jujutsu
-            pkgs.gh
-            pkgs.claude-code
-            pkgs.cursor-cli
-            pkgs.nix-tree
-          ];
-        };
+        nixconf.desktop.activate-linux.enable = true;
 
         programs.niri.package = (self'.packages.niri.apply {
           settings.outputs."HDMI-A-1".mode = "1920x1080@100.00";

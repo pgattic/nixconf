@@ -14,14 +14,13 @@
           self'.packages.bambu-studio
           self'.packages.wheelwizard-fhs
           self'.packages.horizon-launcher
+
+          pkgs.gh
+          pkgs.claude-code
         ];
 
         nixconf = {
           desktop.activate-linux.enable = true;
-          terminal.apps = [
-            pkgs.gh
-            pkgs.claude-code
-          ];
           swapfile.enable = false; # This device has a swap partition already
         };
       })
