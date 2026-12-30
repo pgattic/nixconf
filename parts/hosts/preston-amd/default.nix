@@ -19,8 +19,6 @@
           extraSpecialArgs = { inherit inputs; };
           users.pgattic.imports = [
             inputs.self.homeModules.base
-            inputs.self.homeModules.desktop
-            inputs.self.homeModules.stylix
             inputs.self.homeModules.browser
           ];
         };

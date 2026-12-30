@@ -26,6 +26,21 @@
 
       boot.loader.systemd-boot.consoleMode = "max"; # Make bootmap full resolution
       xdg.portal.xdgOpenUsePortal = true;
+      xdg.mime.defaultApplications = {
+        "image/png" = "imv-dir.desktop";
+        "image/jpeg" = "imv-dir.desktop";
+        "video/x-matroska" = "mpv.desktop";
+        "video/vnd.avi" = "mpv.desktop";
+        "video/mp4" = "mpv.desktop";
+        # "text/html" = "librewolf.desktop";
+        # "x-scheme-handler/http" = "librewolf.desktop";
+        # "x-scheme-handler/https" = "librewolf.desktop";
+      };
+
+      environment.etc."xdg/baloofilerc".text = ''
+        [Basic Settings]
+        Indexing-Enabled=false
+      '';
 
       console.colors = with self.lib.theme; [
         base00 # 0: Normal Black

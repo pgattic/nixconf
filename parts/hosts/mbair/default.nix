@@ -4,7 +4,6 @@
       ./_hardware.nix
       inputs.nixos-apple-silicon.nixosModules.apple-silicon-support
       inputs.asahix.nixosModules.default
-      inputs.home-manager.nixosModules.home-manager
       inputs.self.nixosModules.new-default
 
       ({ lib, pkgs, ... }: {
@@ -24,17 +23,6 @@
         #   enable = true;
         #   settings.General.EnableNetworkConfiguration = true;
         # };
-
-        home-manager = {
-          useGlobalPkgs = true;
-          useUserPackages = true;
-          extraSpecialArgs = { inherit inputs; };
-          users.pgattic.imports = [
-            inputs.self.homeModules.base
-            inputs.self.homeModules.desktop
-            inputs.self.homeModules.stylix
-          ];
-        };
 
         users.users.pgattic.packages = [
           self'.packages.luanti-client
